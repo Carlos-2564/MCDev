@@ -1,0 +1,31 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  com.google.gson.annotations.SerializedName
+ */
+package com.github.tartaricacid.touhoulittlemaid.ai.service.llm.openai.request;
+
+import com.google.gson.annotations.SerializedName;
+
+public class ResponseFormat {
+    @SerializedName(value="type")
+    private String type;
+
+    public static ResponseFormat text() {
+        return new ResponseFormat("text");
+    }
+
+    public static ResponseFormat json() {
+        return new ResponseFormat("json_object");
+    }
+
+    private ResponseFormat(String type) {
+        this.type = type;
+    }
+
+    public String getType() {
+        return this.type;
+    }
+}
+

@@ -1,0 +1,16 @@
+Summary for C:\Users\kobe branket\.gradle\caches\forge_gradle\deobf_dependencies\blank\touhou_little_maid\1.5.3_mapped_official_1.20.1\touhou_little_maid-1.5.3_mapped_official_1.20.1.jar
+Decompiled with CFR 0.152
+
+
+com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.geckolayer.GeckoLayerMaidBipedHead
+----------------------------
+
+render(com.mojang.blaze3d.vertex.PoseStack net.minecraft.client.renderer.MultiBufferSource int T float float float float float float )
+  Unable to fully structure code
+
+
+com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.layer.LayerMaidBipedHead
+----------------------------
+
+render(com.mojang.blaze3d.vertex.PoseStack net.minecraft.client.renderer.MultiBufferSource int net.minecraft.world.entity.Mob float float float float float float )
+  Unable to fully structure code

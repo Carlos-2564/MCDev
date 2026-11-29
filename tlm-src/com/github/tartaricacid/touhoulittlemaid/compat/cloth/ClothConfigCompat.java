@@ -1,0 +1,21 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  me.shedaniel.clothconfig2.api.ConfigBuilder
+ *  net.minecraft.client.Minecraft
+ */
+package com.github.tartaricacid.touhoulittlemaid.compat.cloth;
+
+import com.github.tartaricacid.touhoulittlemaid.compat.cloth.MenuIntegration;
+import me.shedaniel.clothconfig2.api.ConfigBuilder;
+import net.minecraft.client.Minecraft;
+
+public final class ClothConfigCompat {
+    public static void openConfigScreen() {
+        ConfigBuilder configBuilder = MenuIntegration.getConfigBuilder();
+        configBuilder.setGlobalizedExpanded(true);
+        Minecraft.m_91087_().m_91152_(configBuilder.build());
+    }
+}
+

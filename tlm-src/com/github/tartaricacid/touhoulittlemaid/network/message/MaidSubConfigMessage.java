@@ -1,0 +1,60 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  net.minecraft.network.FriendlyByteBuf
+ *  net.minecraft.server.level.ServerPlayer
+ *  net.minecraft.world.entity.Entity
+ *  net.minecraft.world.entity.LivingEntity
+ *  net.minecraftforge.network.NetworkEvent$Context
+ */
+package com.github.tartaricacid.touhoulittlemaid.network.message;
+
+import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
+import com.github.tartaricacid.touhoulittlemaid.entity.passive.MaidConfigManager;
+import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.network.NetworkEvent;
+
+public class MaidSubConfigMessage {
+    private final int id;
+    public MaidConfigManager.SyncNetwork syncNetwork;
+
+    public MaidSubConfigMessage(int id, MaidConfigManager.SyncNetwork syncNetwork) {
+        this.id = id;
+        this.syncNetwork = syncNetwork;
+    }
+
+    public static void encode(MaidSubConfigMessage message, FriendlyByteBuf buf) {
+        buf.m_130130_(message.id);
+        MaidConfigManager.SyncNetwork.encode(message.syncNetwork, buf);
+    }
+
+    public static MaidSubConfigMessage decode(FriendlyByteBuf buf) {
+        int entityId = buf.m_130242_();
+        MaidConfigManager.SyncNetwork network = MaidConfigManager.SyncNetwork.decode(buf);
+        return new MaidSubConfigMessage(entityId, network);
+    }
+
+    public static void handle(MaidSubConfigMessage message, Supplier<NetworkEvent.Context> contextSupplier) {
+        NetworkEvent.Context context = contextSupplier.get();
+        if (context.getDirection().getReceptionSide().isServer()) {
+            context.enqueueWork(() -> {
+                EntityMaid maid;
+                ServerPlayer sender = context.getSender();
+                if (sender == null) {
+                    return;
+                }
+                Entity entity = sender.f_19853_.m_6815_(message.id);
+                if (entity instanceof EntityMaid && (maid = (EntityMaid)entity).m_21830_((LivingEntity)sender)) {
+                    MaidConfigManager.SyncNetwork.handle(message.syncNetwork, maid);
+                }
+            });
+        }
+        context.setPacketHandled(true);
+    }
+}
+

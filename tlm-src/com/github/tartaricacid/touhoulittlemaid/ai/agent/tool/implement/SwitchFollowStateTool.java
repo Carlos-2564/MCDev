@@ -1,0 +1,91 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  com.mojang.datafixers.kinds.App
+ *  com.mojang.datafixers.kinds.Applicative
+ *  com.mojang.serialization.Codec
+ *  com.mojang.serialization.codecs.RecordCodecBuilder
+ *  net.minecraft.ChatFormatting
+ *  net.minecraft.core.BlockPos
+ *  net.minecraft.network.chat.Component
+ */
+package com.github.tartaricacid.touhoulittlemaid.ai.agent.tool.implement;
+
+import com.github.tartaricacid.touhoulittlemaid.ai.agent.tool.ITool;
+import com.github.tartaricacid.touhoulittlemaid.ai.manager.entity.LLMCallback;
+import com.github.tartaricacid.touhoulittlemaid.ai.service.function.schema.parameter.BoolParameter;
+import com.github.tartaricacid.touhoulittlemaid.ai.service.function.schema.parameter.ObjectParameter;
+import com.github.tartaricacid.touhoulittlemaid.ai.service.function.schema.parameter.Parameter;
+import com.github.tartaricacid.touhoulittlemaid.config.subconfig.MaidConfig;
+import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
+import com.mojang.datafixers.kinds.App;
+import com.mojang.datafixers.kinds.Applicative;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+
+public class SwitchFollowStateTool
+implements ITool<Result> {
+    public static final String TOOL_ID = "switch_follow_state";
+    private static final String TOOL_DESC = "Use this when the user wants to start you following or stop here.\nSet follow=true to following the user, set follow=false to stop following.\nDo not use this to make the maid sit down.\n".trim();
+    private static final String FOLLOW_PARAM_ID = "follow";
+    private static final Codec<Result> CODEC = RecordCodecBuilder.create(instance -> instance.group((App)Codec.BOOL.fieldOf(FOLLOW_PARAM_ID).forGetter(Result::follow)).apply((Applicative)instance, Result::new));
+
+    @Override
+    public String id() {
+        return TOOL_ID;
+    }
+
+    @Override
+    public String summary(EntityMaid maid) {
+        return TOOL_DESC;
+    }
+
+    @Override
+    public Parameter parameters(ObjectParameter root, EntityMaid maid) {
+        BoolParameter follow = BoolParameter.create();
+        root.addProperties(FOLLOW_PARAM_ID, follow);
+        return root;
+    }
+
+    @Override
+    public Codec<Result> codec() {
+        return CODEC;
+    }
+
+    @Override
+    public LLMCallback onCall(String toolId, Result result, LLMCallback callback) {
+        EntityMaid maid = callback.getMaid();
+        boolean toFollow = result.follow;
+        boolean isHome = maid.isHomeModeEnable();
+        if (toFollow) {
+            if (!isHome) {
+                return callback.addToolResult("Already following the owner", toolId);
+            }
+            maid.m_21446_(BlockPos.f_121853_, (Integer)MaidConfig.MAID_NON_HOME_RANGE.get());
+            maid.setHomeModeEnable(false);
+            return callback.addToolResult("Follow mode enabled", toolId);
+        }
+        if (isHome) {
+            return callback.addToolResult("Already stop following", toolId);
+        }
+        maid.getSchedulePos().setHomeModeEnable(maid, maid.m_20183_());
+        maid.setHomeModeEnable(true);
+        return callback.addToolResult("Flow mode disabled", toolId);
+    }
+
+    @Override
+    public Component invocationSummaryComponent(Result result) {
+        if (result.follow()) {
+            return Component.m_237115_((String)"ai.touhou_little_maid.chat.tool_call.switch_follow_state.yes").m_130940_(ChatFormatting.GRAY);
+        }
+        return Component.m_237115_((String)"ai.touhou_little_maid.chat.tool_call.switch_follow_state.no").m_130940_(ChatFormatting.GRAY);
+    }
+
+    public record Result(boolean follow) {
+    }
+}
+

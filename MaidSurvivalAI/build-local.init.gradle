@@ -1,0 +1,6 @@
+// Local build only: the project directory on this machine only grants "Write"
+// (no DELETE) to the current user, so Gradle cannot clean its default build/
+// folder. All outputs are redirected to a directory the user owns.
+gradle.allprojects { project ->
+    project.layout.buildDirectory.set(new File('D:/MCDev/MaidSurvivalAI/gradle-build'))
+}

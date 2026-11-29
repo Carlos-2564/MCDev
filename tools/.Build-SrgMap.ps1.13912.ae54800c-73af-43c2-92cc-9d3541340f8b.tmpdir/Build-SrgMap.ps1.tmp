@@ -1,0 +1,70 @@
+param(
+    [string]$Tsrg = 'C:\Users\kobe branket\.gradle\caches\forge_gradle\minecraft_repo\versions\1.20.1\mcp_mappings.tsrg',
+    [string]$Proguard = 'C:\Users\kobe branket\.gradle\caches\forge_gradle\minecraft_repo\versions\1.20.1\client_mappings.txt',
+    [string]$Out = 'D:\MCDev\tools\srg2official.tsv'
+)
+
+$ErrorActionPreference = 'Stop'
+
+# --- 1. proguard (obf -> official) ---
+$obfMemberToOfficial = @{}   # "obfClass|obfMember" -> official
+$obfClassToOfficial = @{}
+$curOfficial = $null
+foreach ($line in [System.IO.File]::ReadLines($Proguard)) {
+    if ([string]::IsNullOrWhiteSpace($line)) { continue }
+    if ($line -notmatch '^\s') {
+        # class line: <officialClass> -> <obfClass>:
+        if ($line -match '^(?<off>\S+) -> (?<obf>\S+):$') {
+            $curOfficial = $Matches['off']
+            $obfClassToOfficial[$Matches['obf']] = $curOfficial
+        } else {
+            $curOfficial = $null
+        }
+    } elseif ($null -ne $curOfficial) {
+        # member: <type> <official> -> <obf>   OR  <official> -> <obf>
+        if ($line -match '^\s+(?<left>.+?) -> (?<obf>\S+)$') {
+            $left = $Matches['left'].Trim()
+            $name = ($left -split '\s+')[-1]
+            $obfName = $Matches['obf']
+            $obfClsObf = $obfClassToOfficial.GetEnumerator() | Where-Object { $_.Value -eq $curOfficial } | Select-Object -First 1
+            # fallback: key by official class name instead
+            $obfMemberToOfficial["$curOfficial|$obfName"] = $name
+        }
+    }
+}
+
+# --- 2. tsrg2 (obf class -> srg class, obf member -> srg member) ---
+$outLines = New-Object System.Collections.Generic.List[string]
+$curObfClass = $null
+foreach ($line in [System.IO.File]::ReadLines($Tsrg)) {
+    if ($line.StartsWith('tsrg2')) { continue }
+    if ($line -notmatch '^\t') {
+        $parts = $line -split '\s+'
+        if ($parts.Count -ge 2) {
+            $curObfClass = $parts[0]
+            $srgClass = $parts[1]
+            if ($obfClassToOfficial.ContainsKey($curObfClass)) {
+                $outLines.Add("C`t$srgClass`t$($obfClassToOfficial[$curObfClass])")
+            }
+        }
+    } elseif ($line -match '^\t(?<obf>\S+)\s+(?<srg>\S+)') {
+        $obf = $Matches['obf']; $srg = $Matches['srg']
+        if ($srg -match '/') { continue }   # nested class line
+        $official = $null
+        $srgSplit = $srg -split '\s+'
+        $srgName = $srgSplit[0]
+        foreach ($kv in $obfMemberToOfficial.GetEnumerator()) { }  # noop
+        $key = "$curObfClass|$obf"
+        if ($null -ne $curObfClass) {
+            $clsOff = $obfClassToOfficial[$curObfClass]
+            if ($clsOff) {
+                $k2 = "$clsOff|$obf"
+                if ($obfMemberToOfficial.ContainsKey($k2)) { $official = $obfMemberToOfficial[$k2] }
+            }
+        }
+        if ($official) { $outLines.Add("M`t$srgName`t$official") }
+    }
+}
+
+[System.IO.File]::WriteAllLines($Out, $outLines)
+Write-Host "wrote $($outLines.Count) entries to $Out"

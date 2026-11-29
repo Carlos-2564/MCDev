@@ -1,0 +1,60 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  net.minecraft.world.entity.Entity
+ *  net.minecraft.world.entity.PathfinderMob
+ *  net.minecraft.world.entity.ai.goal.AvoidEntityGoal
+ *  net.minecraft.world.entity.ai.goal.Goal
+ *  net.minecraft.world.entity.ai.goal.TemptGoal
+ *  net.minecraft.world.entity.animal.Animal
+ *  net.minecraft.world.entity.monster.Creeper
+ *  net.minecraftforge.event.entity.EntityJoinLevelEvent
+ *  net.minecraftforge.eventbus.api.SubscribeEvent
+ *  net.minecraftforge.fml.common.Mod$EventBusSubscriber
+ */
+package com.github.tartaricacid.touhoulittlemaid.event;
+
+import com.github.tartaricacid.touhoulittlemaid.entity.ai.goal.MaidTemptGoal;
+import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
+import java.util.List;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber
+public class EntityJoinWorldEvent {
+    @SubscribeEvent
+    public static void onCreeperJoinWorld(EntityJoinLevelEvent event) {
+        Entity entity = event.getEntity();
+        if (entity instanceof Creeper) {
+            Creeper creeper = (Creeper)entity;
+            creeper.f_21345_.m_25352_(1, (Goal)new AvoidEntityGoal((PathfinderMob)creeper, EntityMaid.class, 6.0f, 1.0, 1.2));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onAnimalJoinWorld(EntityJoinLevelEvent event) {
+        Entity entity = event.getEntity();
+        if (entity instanceof Animal) {
+            Animal animal = (Animal)entity;
+            List goals = List.copyOf(animal.f_21345_.m_148105_());
+            goals.stream().filter(goal -> goal.m_26015_() instanceof TemptGoal).findFirst().ifPresent(g -> {
+                Goal patt1369$temp = g.m_26015_();
+                if (patt1369$temp instanceof TemptGoal) {
+                    TemptGoal temptGoal = (TemptGoal)patt1369$temp;
+                    MaidTemptGoal maidTemptGoal = new MaidTemptGoal(temptGoal.f_25924_, temptGoal.f_25927_, temptGoal.f_25935_, temptGoal.f_25936_);
+                    animal.f_21345_.m_25352_(g.m_26012_(), (Goal)maidTemptGoal);
+                }
+            });
+        }
+    }
+}
+

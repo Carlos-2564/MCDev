@@ -1,0 +1,75 @@
+package com.maidsurvivalai;
+
+import net.minecraftforge.common.ForgeConfigSpec;
+
+/**
+ * Common side configuration of MaidSurvivalAI.
+ *
+ * <p>All values are read at runtime from the maid brain. Every option is intentionally
+ * conservative by default so that installing the mod does not change existing maid
+ * behaviour until the player actually switches a maid to the "Autonomous survival"
+ * task.</p>
+ */
+public final class SurvivalConfig {
+
+    public static final ForgeConfigSpec SPEC;
+
+    public static final ForgeConfigSpec.BooleanValue ENABLED;
+    public static final ForgeConfigSpec.BooleanValue CHOP_TREES;
+    public static final ForgeConfigSpec.BooleanValue MINE_ORES;
+    public static final ForgeConfigSpec.BooleanValue FARM_CROPS;
+    public static final ForgeConfigSpec.BooleanValue EXPLORE;
+    public static final ForgeConfigSpec.BooleanValue FIGHT_HOSTILES;
+    public static final ForgeConfigSpec.IntValue RETREAT_HEALTH_PERCENT;
+    public static final ForgeConfigSpec.IntValue GOAL_DURATION_TICKS;
+    public static final ForgeConfigSpec.IntValue TREE_HEIGHT;
+    public static final ForgeConfigSpec.IntValue VEIN_SIZE;
+    public static final ForgeConfigSpec.IntValue EXPLORE_RADIUS;
+    public static final ForgeConfigSpec.BooleanValue DEBUG_LOG;
+
+    static {
+        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+
+        builder.comment("Master switches of the autonomous survival brain.").push("general");
+        ENABLED = builder
+                .comment("Master switch. When false the survival task keeps only the",
+                        "vanilla Touhou Little Maid behaviours and never decides new goals.")
+                .define("enabled", true);
+        DEBUG_LOG = builder
+                .comment("Print the decision of every goal change to the game log.")
+                .define("debugLog", false);
+        builder.pop();
+
+        builder.comment("Which activities the maid is allowed to perform.").push("activities");
+        CHOP_TREES = builder.comment("Allow the maid to look for and chop trees.").define("chopTrees", true);
+        MINE_ORES = builder.comment("Allow the maid to look for and mine ore veins.").define("mineOres", true);
+        FARM_CROPS = builder.comment("Allow the maid to harvest and replant crops.").define("farmCrops", true);
+        EXPLORE = builder.comment("Allow the maid to wander to random reachable points.").define("explore", true);
+        FIGHT_HOSTILES = builder.comment("Allow the maid to engage hostile monsters with a weapon.").define("fightHostiles", true);
+        builder.pop();
+
+        builder.comment("Tuning values.").push("tuning");
+        RETREAT_HEALTH_PERCENT = builder
+                .comment("Health percentage (0-100) below which the maid flees instead of fighting.")
+                .defineInRange("retreatHealthPercent", 30, 0, 100);
+        GOAL_DURATION_TICKS = builder
+                .comment("How long one autonomous goal is kept before the maid rotates to the next one.",
+                        "20 ticks = 1 second.")
+                .defineInRange("goalDurationTicks", 600, 100, 24000);
+        TREE_HEIGHT = builder
+                .comment("Maximum amount of log blocks removed above the trunk block the maid walked to.")
+                .defineInRange("treeHeight", 8, 1, 64);
+        VEIN_SIZE = builder
+                .comment("Maximum amount of connected ore blocks removed from one vein.")
+                .defineInRange("veinSize", 12, 1, 64);
+        EXPLORE_RADIUS = builder
+                .comment("Radius used when picking a random exploration point.")
+                .defineInRange("exploreRadius", 16, 4, 64);
+        builder.pop();
+
+        SPEC = builder.build();
+    }
+
+    private SurvivalConfig() {
+    }
+}
