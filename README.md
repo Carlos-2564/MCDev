@@ -1,3 +1,5 @@
+下载模组链接：https://github.com/Carlos-2564/MCDev/releases
+
 # MaidSurvivalAI
 
 让《车万女仆》（Touhou Little Maid）中的女仆拥有**自主生存**能力的 Minecraft Forge 模组。
