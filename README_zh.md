@@ -369,35 +369,48 @@ gradlew.bat build -I build-local.init.gradle --project-cache-dir gradle-cache
 ## 目录结构
 
 ```
-src/main/java/com/maidsurvivalai/
 ├── MaidSurvivalAI.java              模组入口，注册配置
 ├── MaidSurvivalAIExtension.java     @LittleMaidExtension：任务、数据、AI 工具与上下文注册
 ├── SurvivalConfig.java              配置项
 ├── survival/
-│   ├── SurvivalGoal.java            生存目标枚举
-│   ├── SurvivalState.java           目标状态（Codec 序列化）
-│   ├── SurvivalData.java            TaskDataKey 持久化封装
-│   ├── SurvivalLogic.java           无状态决策辅助（工具、威胁、撤退判断）
-│   ├── SurvivalTool.java            工具族（斧/镐/锄/锹/剑）与配方形状
-│   ├── ToolCrafting.java            自制工具：材料清点、配方模拟、工作台放置
-│   ├── InventoryCleanup.java        背包整理：杂物交给主人 / 掉落兜底、登记掉落物防捡回
+│   ├── SurvivalGoal.java                生存目标枚举
+│   ├── SurvivalState.java               目标状态（Codec 序列化）
+│   ├── SurvivalData.java                TaskDataKey 持久化封装
+│   ├── SurvivalLogic.java               无状态决策辅助（工具、威胁、撤退判断）
+│   ├── SurvivalTool.java                工具族（斧/镐/锄/锹/剑）与配方形状
+│   ├── ToolCrafting.java                自制工具：材料清点、配方模拟、工作台放置
+│   ├── InventoryCleanup.java            背包整理：杂物交给主人 / 掉落兜底、登记掉落物防捡回
+│   ├── CombatTracker.java               战斗卡住时放弃目标（目标离开范围、长时间看不到、近战追不上）
+│   ├── HouseBlueprint.java              建造指令的小屋几何（5×5 地基、三层墙、平屋顶），进度直接回读世界状态
 │   └── task/
-│       ├── MaidSurvivalStrategyTask.java   目标轮换与自动换工具
-│       ├── MaidSurvivalCraftTask.java      缺工具时规划补给并恢复原目标
-│       ├── MaidSurvivalRetreatTask.java    低血量撤退
-│       ├── MaidSurvivalExploreTask.java    范围内探索
-│       ├── MaidSurvivalArriveTask.java     统一到达分发（砍/挖/采/种）
-│       ├── MaidSurvivalDigShaftTask.java   被指挥挖矿时开挖阶梯井
-│       └── MaidSurvivalHarvest.java        砍树 / 挖矿 / 采石 / 收获与补种的落地动作
-├── event/MaidInteractHandler.java    潜行右键恢复自动模式
-├── event/PickupGuard.java            阻止女仆把自己丢掉的杂物又捡回来
-├── command/MaidSurvivalCommand.java  /msai 命令：复位 / 状态 / 目标 / 锁定
+│       ├── MaidSurvivalStrategyTask.java     目标轮换与自动换工具
+│       ├── MaidSurvivalCraftTask.java        缺工具时规划补给并恢复原目标
+│       ├── MaidSurvivalRetreatTask.java      低血量撤退
+│       ├── MaidSurvivalExploreTask.java      范围内探索
+│       ├── MaidSurvivalArriveTask.java       统一到达分发（砍/挖/采/种）
+│       ├── MaidSurvivalDigShaftTask.java     被指挥挖矿时开挖阶梯井
+│       ├── MaidSurvivalHarvest.java          砍树 / 挖矿 / 采石 / 收获与补种的落地动作
+│       ├── MaidSurvivalMoveTask.java         移动行为：工作范围放大后把水平搜索限制在 16 格
+│       ├── MaidSurvivalBowShootTask.java     只对弓生效的远程攻击行为，弩仍交给原版弩行为
+│       ├── MaidSurvivalBuildTask.java        按 HouseBlueprint 逐块搭房子，仅在持有建造指令时运行
+│       └── MaidSurvivalExtinguishTask.java   用随身水桶给自己灭火（桶变成空桶）
+├── event/MaidInteractHandler.java   潜行右键恢复自动模式
+├── event/PickupGuard.java           阻止女仆把自己丢掉的杂物又捡回来
+├── event/CombatWatchHandler.java    对处于自主生存任务的女仆每 tick 驱动一次战斗监视
+├── event/HomeModeGuard.java         女仆被切走任务时，把挖矿期间临时关闭的家模式限制补回来
+├── event/MaidWorkRangeSetup.java    改写女仆工作范围配置项以扩大工作区
+├── command/MaidSurvivalCommand.java /msai 命令：复位 / 状态 / 目标 / 锁定
 ├── task/MaidSurvivalTask.java       自主生存任务：组装全部 Brain 行为
 └── ai/
-    ├── SurvivalStatusTool.java      AI 工具：查询状态
-    ├── SurvivalGoalTool.java        AI 工具：设置目标
-    ├── LockedWorkTaskTool.java      覆盖 switch_work_task：锁定后拒绝把女仆切走
-    └── SurvivalContexts.java        AI 上下文分类与条目
+    ├── SurvivalStatusTool.java          AI 工具：查询状态
+    ├── SurvivalGoalTool.java            AI 工具：设置目标
+    ├── LockedWorkTaskTool.java          覆盖 switch_work_task：锁定后拒绝把女仆切走
+    └── SurvivalContexts.java            AI 上下文分类与条目
+
+src/main/resources/
+├── META-INF/mods.toml               模组元数据：依赖与显示名
+├── pack.mcmeta                      资源包描述
+└── assets/maidsurvivalai/lang/      en_us.json / zh_cn.json 语言条目
 ```
 
 设计说明与《车万女仆》1.5.3 接口调研见 `MaidSurvivalAI/docs/AI-API-分析.md`。

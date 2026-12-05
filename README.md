@@ -364,35 +364,48 @@ On a machine with normal permissions (or in an administrator shell) plain `gradl
 ## Project layout
 
 ```
-src/main/java/com/maidsurvivalai/
 ├── MaidSurvivalAI.java              Mod entry point, registers the configuration
 ├── MaidSurvivalAIExtension.java     @LittleMaidExtension: task, data, AI tools and context registration
 ├── SurvivalConfig.java              Configuration entries
 ├── survival/
-│   ├── SurvivalGoal.java            Survival goal enum
-│   ├── SurvivalState.java           Goal state (Codec serialization)
-│   ├── SurvivalData.java            TaskDataKey persistence wrapper
-│   ├── SurvivalLogic.java           Stateless decision helpers (tools, threats, retreat checks)
-│   ├── SurvivalTool.java            Tool families (axe/pickaxe/hoe/shovel/sword) and recipe shapes
-│   ├── ToolCrafting.java            Self-crafted tools: material counting, recipe simulation, crafting table placement
-│   ├── InventoryCleanup.java        Inventory cleanup: hand junk to the owner / drop as fallback, mark drops so they are not picked back up
+│   ├── SurvivalGoal.java                Survival goal enum
+│   ├── SurvivalState.java               Goal state (Codec serialization)
+│   ├── SurvivalData.java                TaskDataKey persistence wrapper
+│   ├── SurvivalLogic.java               Stateless decision helpers (tools, threats, retreat checks)
+│   ├── SurvivalTool.java                Tool families (axe/pickaxe/hoe/shovel/sword) and recipe shapes
+│   ├── ToolCrafting.java                Self-crafted tools: material counting, recipe simulation, crafting table placement
+│   ├── InventoryCleanup.java            Inventory cleanup: hand junk to the owner / drop as fallback, mark drops so they are not picked back up
+│   ├── CombatTracker.java               Drops an attack target when the fight cannot progress (left the area, no line of sight, melee cannot close)
+│   ├── HouseBlueprint.java              Hut geometry for the build order (5x5 footprint, three wall layers, flat roof); progress is read back from the world
 │   └── task/
-│       ├── MaidSurvivalStrategyTask.java   Goal rotation and automatic tool switching
-│       ├── MaidSurvivalCraftTask.java      Plans resupply when a tool is missing and restores the previous goal
-│       ├── MaidSurvivalRetreatTask.java    Low-health retreat
-│       ├── MaidSurvivalExploreTask.java    Exploration inside the range
-│       ├── MaidSurvivalArriveTask.java     Unified arrive dispatch (chop/mine/gather/plant)
-│       ├── MaidSurvivalDigShaftTask.java   Digs the stairwell shaft when ordered to mine
-│       └── MaidSurvivalHarvest.java        Concrete chop / mine / quarry / harvest-and-replant actions
+│       ├── MaidSurvivalStrategyTask.java     Goal rotation and automatic tool switching
+│       ├── MaidSurvivalCraftTask.java        Plans resupply when a tool is missing and restores the previous goal
+│       ├── MaidSurvivalRetreatTask.java      Low-health retreat
+│       ├── MaidSurvivalExploreTask.java      Exploration inside the range
+│       ├── MaidSurvivalArriveTask.java       Unified arrive dispatch (chop/mine/gather/plant)
+│       ├── MaidSurvivalDigShaftTask.java     Digs the stairwell shaft when ordered to mine
+│       ├── MaidSurvivalHarvest.java          Concrete chop / mine / quarry / harvest-and-replant actions
+│       ├── MaidSurvivalMoveTask.java         Move behaviour with the horizontal block search capped once the work range is widened
+│       ├── MaidSurvivalBowShootTask.java     Bow-only ranged attack behaviour; crossbows stay with the stock crossbow behaviour
+│       ├── MaidSurvivalBuildTask.java        Raises the hut from HouseBlueprint one block per check, only while the build order is held
+│       └── MaidSurvivalExtinguishTask.java   Puts herself out with a carried water bucket (the bucket becomes an empty bucket)
 ├── event/MaidInteractHandler.java   Sneak + right-click to restore automatic mode
 ├── event/PickupGuard.java           Stops the maid from picking her own dropped junk back up
-├── command/MaidSurvivalCommand.java  /msai command: reset / status / goal / lock
+├── event/CombatWatchHandler.java    Drives the combat watcher once per tick for maids on the survival task
+├── event/HomeModeGuard.java         Restores the home mode restriction if she leaves the survival task while a shaft has it disabled
+├── event/MaidWorkRangeSetup.java    Widens the work area by overriding the maid work range config value
+├── command/MaidSurvivalCommand.java /msai command: reset / status / goal / lock
 ├── task/MaidSurvivalTask.java       The Self-Survival task: assembles all Brain behaviors
 └── ai/
-    ├── SurvivalStatusTool.java      AI tool: query status
-    ├── SurvivalGoalTool.java        AI tool: set goal
-    ├── LockedWorkTaskTool.java      Overrides switch_work_task: refuses to move the maid away when locked
-    └── SurvivalContexts.java        AI context categories and entries
+    ├── SurvivalStatusTool.java          AI tool: query status
+    ├── SurvivalGoalTool.java            AI tool: set goal
+    ├── LockedWorkTaskTool.java          Overrides switch_work_task: refuses to move the maid away when locked
+    └── SurvivalContexts.java            AI context categories and entries
+
+src/main/resources/
+├── META-INF/mods.toml               Mod metadata: dependencies and display name
+├── pack.mcmeta                      Resource pack descriptor
+└── assets/maidsurvivalai/lang/      en_us.json / zh_cn.json language entries
 ```
 
 The design notes and the survey of the Touhou Little Maid 1.5.3 API are in `MaidSurvivalAI/docs/AI-API-分析.md`.
