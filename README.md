@@ -1,421 +1,423 @@
-下载模组链接：https://github.com/Carlos-2564/MCDev/releases
+<div align="center">
 
 # MaidSurvivalAI
 
-让《车万女仆》（Touhou Little Maid）中的女仆拥有**自主生存**能力的 Minecraft Forge 模组。
+A Minecraft Forge mod that gives the maids of Touhou Little Maid the ability to **survive on their own**.
 
-女仆会在「自主生存」任务下自行轮换目标：砍树 → 挖矿 → 种田 → 探索，遇到敌对生物会拿起武器战斗，血量过低会先撤退。所有行为复用《车万女仆》原版的 Brain / 寻路 / 战斗机制，不重复实现已有系统。
+[![English](https://img.shields.io/badge/Language-English-2f81f7?style=flat-square)](README.md)
+[![简体中文](https://img.shields.io/badge/Language-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-e63946?style=flat-square)](README_zh.md)
+
+</div>
+
+> Download: https://github.com/Carlos-2564/MCDev/releases
+
+Under the **Self-Survival** task a maid rotates her goals on her own: chop trees → mine → farm → explore. She picks up a weapon when hostile mobs show up, and withdraws first when her health gets low. Every behavior reuses Touhou Little Maid's own Brain / pathfinding / combat systems — nothing that already exists is re-implemented.
 
 - Minecraft 1.20.1
-- Forge 47.4.28（要求 Forge ≥ 47.4.28）
-- 车万女仆（Touhou Little Maid）1.5.3（硬依赖，要求 ≥ 1.5.3）
-- Mod ID：`maidsurvivalai`
-- 包名：`com.maidsurvivalai`
+- Forge 47.4.28 (Forge ≥ 47.4.28 required)
+- Touhou Little Maid 1.5.3 (hard dependency, ≥ 1.5.3 required)
+- Mod ID: `maidsurvivalai`
+- Package: `com.maidsurvivalai`
 
-## 功能
+## Features
 
-| 能力 | 说明 |
+| Capability | Description |
 | --- | --- |
-| 砍树 | 搜索附近原木，走到树旁后整根树干一起砍（默认最高 8 格），掉落直接进背包 |
-| 挖矿 | 搜索附近矿石，走到矿脉旁后连锁采集整条矿脉（默认最多 12 格） |
-| 阶梯井采矿 | **仅当你明确下达挖矿指令**（AI 工具 `set_survival_goal` 的 `ore`，或潜行右键后的强制目标）才会自己挖阶梯井往下找矿；自动轮换时不会挖，找不到矿就原地等待 |
-| 种田 | 明确下令时开垦新地并播种；**没有种子也会先把一小片地开垦好**，然后去打草找种子再播（`tillWithoutSeeds`）。自动轮换里的 farm 只往已有耕地播种、不开垦；成熟作物归 `harvest` 管 |
-| 只播种（sow） | 只在**已有的空耕地**上播种，绝不把泥土变成新耕地；适合不想让田继续扩大的情况。没种子时会去割草找种子 |
-| 收获指令 | 只有你把目标明确设成 `harvest` 时才专门去收成熟作物：收完把作物留在地里回到幼苗期（可反复收），**不翻地、不播种、不消耗种子**；它不在自动轮换里，平时不会自己去抢收 |
-| 建造房屋（build） | **只在你明确下令建造时**用她背包里的木板/圆石/原木盖一间 5×5、三格高、带门洞的平顶小屋；自动轮换绝不盖房。她会自己找平地、走位、逐格放置，缺材料就停下来等你补充 |
-| 探索 | 在家园/工作范围内随机寻找可达点游走 |
-| 战斗 | 附近有敌对生物且手持武器时，使用原版近战 AI 反击 |
-| 远程战斗 | 手持弓/弩且背包里有箭（弩也可用副手烟花）时保持距离射击：走位、侧移、蓄力，箭矢按原版规则消耗；没有弹药就改回近战 |
-| 火把照明 | 挖阶梯井时如果矿道变暗（亮度 < 9）且背包里有火把，就在隧道壁上插一支再继续挖 |
-| 着火自救 | 身上着火且背包里有水桶时，用水桶把自己浇灭（水桶变成空桶）；手持车万女仆灭火器时也会去救主人和附近宠物 |
-| 撤退 | 血量低于阈值（默认 30%）且附近仍有威胁时，脱离战斗并向远处撤离 |
-| 战斗超时放弃 | 追不上的目标不会一直僵持：连续 `combatGiveUpTicks` 看不见目标、近战贴不上去、目标跑出工作范围或飞太远时，丢掉目标并在一段时间内不再选它 |
-| 自动换工具 | 执行目标前从背包自动取出斧、镐、锄或武器到主手 |
-| 自制工具 | 目标需要的工具既不在手上也不在背包时，自己算材料：先用手砍原木 → 木板 → 工作台 → 木镐 → 挖圆石 → 石制工具；材料够就直接合成，不够就先采集 |
-| 镐子升级 | 木镐自动升石镐；背包里有铁锭/钻石时，石镐继续升铁镐、铁镐升钻石镐（`upgradePickaxe`），并把高一档的镐子拿在手上 |
-| 开垦与播种 | 手持锄头、背包里有种子时，把泥土/草方块锄成耕地并立刻播种；到达一个点会把周围一片（默认半径 2，即 5×5，可调）一起开垦/补种，已有成熟作物先收再补种 |
-| 补给后回归 | 为造工具临时切换到内部目标「补给（gather）」，工具完成后自动切回原来的目标，不会把原目标弄丢 |
-| 打草找种子 | 种田目标却没有种子时，会去割草、高草与蕨类，靠掉落把小麦种子补回来；割草不消耗锄头耐久 |
-| 背包整理 | 背包快满时把圆石、泥土、沙砾、凝灰岩等杂物**交给主人**（24 格内），主人不在或他也满了才掉在地上；矿石/工具/武器/食物/原木/木板/**种子永不丢弃** |
-| 目标轮换 | 每个目标默认持续 600 tick（30 秒），到期自动切换下一个已启用的目标 |
-| 自然语言控制 | 通过车万女仆的 AI 聊天，用自然语言查询状态或指定目标（需要配置 LLM） |
-| 任务锁定 | 默认开启：AI 不能再用原版 `switch_work_task` 把她从「自主生存」切走（手动 GUI 切换不受影响） |
-| 工作范围 | 启动时把车万女仆的工作范围从 12 格扩到 32 格（`[tuning] workRange`），采集、种田、探索都能走得更远；0 = 保持原版 |
+| Chop trees | Finds nearby logs, walks up to the tree and fells the whole trunk at once (8 blocks high at most by default); drops go straight into her inventory. |
+| Mine ores | Finds nearby ores, walks up to the vein and mines the entire vein in a chain (12 blocks at most by default). |
+| Stairwell mining | **Only when you explicitly order mining** (the AI tool `set_survival_goal` with `ore`, or the forced goal after a sneak right-click) does she dig a stairwell shaft down to look for ores; the automatic rotation never digs, and if nothing can be found she waits in place. |
+| Farm | When explicitly ordered she tills new ground and plants seeds; **even without seeds she first tills a small patch**, then cuts grass to get seeds and plants (`tillWithoutSeeds`). The `farm` goal inside the automatic rotation only plants on existing farmland and never tills; mature crops belong to `harvest`. |
+| Sow only (`sow`) | Plants **only on existing empty farmland** and never turns dirt into new farmland; handy when you do not want the field to keep growing. Without seeds she goes to cut grass for them. |
+| Harvest (`harvest`) | Only when the goal is explicitly set to `harvest` does she go and harvest mature crops: she puts the produce in her inventory and leaves the crops in the ground reset to seedlings (so the same field can be harvested again), and she does **not** till, plant or spend seeds. It is not part of the automatic rotation, so she never goes harvesting on her own. |
+| Build a house (`build`) | **Only when you explicitly order a build** does she use the planks / cobblestone / logs in her inventory to build a 5×5, three-block-high flat-roofed hut with a doorway; the automatic rotation never builds. She finds flat ground herself, positions herself, places blocks one by one, and stops to wait for you to supply materials when she runs out. |
+| Explore | Wanders to random reachable points inside her home / work range. |
+| Combat | When a hostile mob is nearby and she holds a weapon, she fights back with the vanilla melee AI. |
+| Ranged combat | When holding a bow/crossbow and carrying arrows (a crossbow may also use off-hand fireworks) she keeps her distance and shoots: repositioning, strafing, drawing the bow, with arrows consumed by vanilla rules; without ammo she falls back to melee. |
+| Torch lighting | While digging a stairwell, if the tunnel gets dark (light level < 9) and she has torches in her inventory, she places one on the tunnel wall before continuing. |
+| Putting herself out | When she is on fire and has a water bucket, she douses herself with it (the bucket becomes empty); when holding Touhou Little Maid's fire extinguisher she also goes to save her owner and nearby pets. |
+| Retreat | When health drops below a threshold (30% by default) and threats remain nearby, she leaves combat and withdraws to a distance. |
+| Combat give-up timeout | She will not stalemate forever on a target she cannot reach: if for `combatGiveUpTicks` in a row she cannot see the target, cannot close to melee, the target leaves her work range, or it flies too far away, she drops the target and will not pick it again for a while. |
+| Auto tool switch | Before executing a goal she automatically moves an axe, pickaxe, hoe or weapon from her inventory to her main hand. |
+| Self-crafted tools | When the tool a goal needs is neither in hand nor in the inventory, she works out the materials herself: punch logs by hand → planks → crafting table → wooden pickaxe → mine cobblestone → stone tools. She crafts directly when the materials suffice, and gathers first when they do not. |
+| Pickaxe upgrades | A wooden pickaxe automatically upgrades to stone; when iron ingots / diamonds are in her inventory the stone pickaxe upgrades to iron and the iron pickaxe to diamond (`upgradePickaxe`), and the highest-tier pickaxe is kept in hand. |
+| Tilling and planting | With a hoe in hand and seeds in her inventory, she tills dirt / grass blocks into farmland and plants immediately; on reaching a point she tills / replants a whole patch around it (radius 2, i.e. 5×5, configurable), harvesting existing mature crops before replanting. |
+| Return after resupply | While crafting tools she temporarily switches to the internal `gather` goal and automatically returns to her previous goal afterwards, so the original goal is never lost. |
+| Cutting grass for seeds | When the farm goal has no seeds, she cuts grass, tall grass and ferns to recover wheat seeds from the drops; cutting grass does not consume hoe durability. |
+| Inventory cleanup | When her inventory gets full she hands junk such as cobblestone, dirt, gravel and tuff **to her owner** (within 24 blocks); only when the owner is away or also full does it drop on the ground. Ores / tools / weapons / food / logs / planks / **seeds are never thrown away**. |
+| Goal rotation | Each goal lasts 600 ticks (30 seconds) by default, then she automatically switches to the next enabled goal. |
+| Natural-language control | Through Touhou Little Maid's AI chat you can query her status or set her goal in natural language (an LLM must be configured). |
+| Task lock | On by default: the AI can no longer use the vanilla `switch_work_task` to move her away from "Self-Survival" (switching manually in the GUI is unaffected). |
+| Work range | On startup her work range is expanded from Touhou Little Maid's 12 to 32 blocks (`[tuning] workRange`), so gathering, farming and exploring can go further; 0 keeps the vanilla value. |
 
-## 安装
+## Installation
 
-1. 安装 Minecraft 1.20.1 + Forge 47.4.28（或更高的 47.x）。
-2. 把 **车万女仆 1.5.3** 与 `maidsurvivalai-1.0.0.jar` 一起放进 `.minecraft/mods/`。
-3. 启动游戏，主菜单能正常进入即安装成功；日志中会出现 `Maid Survival AI initialized.`。
+1. Install Minecraft 1.20.1 + Forge 47.4.28 (or a higher 47.x).
+2. Put **Touhou Little Maid 1.5.3** and `maidsurvivalai-1.0.0.jar` into `.minecraft/mods/`.
+3. Launch the game. If you reach the main menu, the installation worked; the log will contain `Maid Survival AI initialized.`
 
-## 使用
+## Usage
 
-### 1. 让女仆进入自主生存模式
+### 1. Put the maid into Self-Survival mode
 
-与女仆交互打开女仆界面 → 切换到「任务」页 → 选择 **「自主生存」**（图标为铁斧）。
+Open the maid GUI by interacting with her → go to the **Tasks** page → select **"Self-Survival"** (the icon is an iron axe).
 
-切换到该任务后，女仆会在工作时段（`Work` 活动）自动开始行动。注意：
+After the switch she starts acting automatically during her work hours (`Work` activity). Note:
 
-- 女仆只有在**工作时间**才会干活，休息时间会按原版日程休息。
-- 女仆的搜索与移动被限制在她的**家园/工作范围**内，不会跑远。
-- 想让女仆留在某个区域，请先把她「带回家」并用工作范围限制她。
+- She only works during **work hours**; during rest time she rests according to the vanilla schedule.
+- Her searching and movement are limited to her **home / work range** — she will not run far away.
+- To keep her in one area, bring her "home" first and constrain her with the work range.
 
-### 2. 恢复自动模式（潜行右键）
+### 2. Back to automatic mode (sneak + right-click)
 
-用 AI 把目标锁死之后（比如让她专心砍树），想让她回到自己安排的状态，**潜行（Shift）+ 空手右键她**即可：聊天栏会提示「已恢复自动生存模式」，她会在 2 秒内重新挑一个目标，并恢复 `砍树 → 挖矿 → 种田 → 探索` 的自动轮换。
+After pinning her goal with the AI (for example to make her focus on chopping trees), you can hand control back to her by **sneaking (Shift) and right-clicking her with an empty hand**: the chat bar reports "restored automatic survival mode", she picks a new goal within 2 seconds and goes back to the `chop trees → mine → farm → explore` rotation.
 
-这是不依赖大模型的本地复位通道，服务端执行，单人/服务器通用（只对女仆主人、主手为空时生效，不影响喂食、装备、驯服等其它交互）。
+This is a local reset channel that does not depend on any large language model; it runs on the server side and works in single player and on servers (it only applies to the maid's owner, with an empty main hand, and does not interfere with feeding, equipping, taming or other interactions).
 
-如果之前被 AI 切到了「空闲」或别的任务，这一步也会**把任务重新挂回「自主生存」**，不需要打开 GUI。
+If the AI previously switched her to "Idle" or another task, this also **re-attaches the Self-Survival task** — no need to open the GUI.
 
-### 3. 命令 `/msai`（确定性复位）
+### 3. The `/msai` command (deterministic reset)
 
-不想用潜行右键，也可以用命令（作用于 16 格内属于你、最近的女仆）：
+If you prefer not to sneak right-click, use the command (it targets the nearest maid within 16 blocks that belongs to you):
 
-| 命令 | 作用 |
+| Command | Effect |
 | --- | --- |
-| `/msai auto` | 切回「自主生存」任务 + 清掉强制目标，恢复自动轮换 |
-| `/msai status` | 打印当前目标、血量、背包、工具计划，以及**当前工作任务 UID** |
-| `/msai goal ore` | 切回任务并强制目标为 `ore`（也可用 `wood`/`farm`/`sow`/`harvest`/`explore`/`build`/`idle`/`auto`） |
-| `/msai lock` | 锁定：禁止 AI 把这只女仆从「自主生存」切到别的任务（默认就是锁定的） |
-| `/msai unlock` | 解锁：允许 AI 再次调用原版任务切换（想让她真的去干别的活时用） |
+| `/msai auto` | Switch back to the Self-Survival task + clear the forced goal, restoring the automatic rotation. |
+| `/msai status` | Print the current goal, health, inventory, tool plan and the **current work-task UID**. |
+| `/msai goal ore` | Switch back to the task and force the goal to `ore` (also `wood` / `farm` / `sow` / `harvest` / `explore` / `build` / `idle` / `auto`). |
+| `/msai lock` | Lock: the AI may not move this maid from Self-Survival to another task (this is the default). |
+| `/msai unlock` | Unlock: let the AI call the vanilla task switch again (use it when you really want her to do another job). |
 
-### 4. 锁定：不让 AI 把她切走
+### 4. Task lock: keeping the AI from switching her away
 
-大模型误调 `switch_work_task` 会把她的工作任务整个换掉（最常见是换成「空闲」），自主生存的所有行为都会随之失效。为此加了**任务锁定**，默认开启：
+A model that mistakenly calls `switch_work_task` replaces her whole work task (most often with "Idle"), and every Self-Survival behavior stops with it. **Task lock** is therefore enabled by default:
 
-- 女仆在「自主生存」任务上时，任何 AI 调用 `switch_work_task` 想去别的任务都会被**拒绝**，并返回一条提示，让模型改为调用 `set_survival_goal`——通常同一轮对话里它就会自己纠正。
-- 锁定**只拦 AI 工具调用**：你在女仆界面里手动切换任务、喂食、换装、`/msai auto` 都照常，不会被拦。
-- `/msai unlock` 可临时放行（比如你就想让 AI 把她调去钓鱼），`/msai lock` 再锁回来；`/msai status` 会显示当前锁定状态。
-- 配置项 `[routing] taskLock` 是全局总开关，关掉后锁定机制完全不生效。
+- While the maid is on the Self-Survival task, any AI call to `switch_work_task` that targets another task is **rejected** and returns a hint telling the model to call `set_survival_goal` instead — usually the model corrects itself within the same turn.
+- The lock **only intercepts AI tool calls**: switching tasks manually in the maid GUI, feeding, changing clothes and `/msai auto` all work as before and are never blocked.
+- `/msai unlock` temporarily allows it (for example when you do want the AI to send her fishing), and `/msai lock` locks it again; `/msai status` shows the current lock state.
+- The config option `[routing] taskLock` is the global master switch; with it off the lock mechanism is disabled entirely.
 
-实现方式：车万女仆先注册内置工具、再遍历扩展，且 `ToolRegister#register` 是直接 `put`，所以本模组用同一个工具 id（`switch_work_task`）注册了一个包装实现，其余行为全部委托给原版。
+How it is implemented: Touhou Little Maid registers its built-in tools first and then walks the extensions, and `ToolRegister#register` does a plain `put`, so this mod registers a wrapper under the same tool id (`switch_work_task`) and delegates everything else to the original implementation.
 
-### 5. 状态与目标
+### 5. Goals and status
 
-目标按固定顺序轮换：`砍树 → 挖矿 → 种田 → 探索`，被配置关闭的目标会被跳过。当前目标保存在女仆的持久化数据中，退出重进游戏不会丢失。
+Goals rotate in a fixed order: `chop trees → mine → farm → explore`, and goals disabled in the config are skipped. The current goal is stored in the maid's persistent data, so it survives quitting and rejoining the game.
 
-`sow`（只播种）、`harvest`（只收成熟作物）**不在轮换序列里**，只能通过 `/msai goal sow`、`/msai goal harvest`、AI 工具 `set_survival_goal` 或潜行右键后的提示来指定；`gather`（补给自己造工具）是内部目标，玩家不可指定。
+`sow` (plant only), `harvest` (harvest mature crops only) are **not in the rotation sequence** and can only be set through `/msai goal sow`, `/msai goal harvest`, the AI tool `set_survival_goal` or the hint after a sneak right-click; `gather` (resupplying herself with tools) is an internal goal that players cannot set.
 
-### 6. AI 自然语言控制（可选）
+### 6. Natural-language control (optional)
 
-本项目通过车万女仆原生的 AI 聊天体系接入大语言模型，不额外实现 LLM 层。使用前需要在车万女仆的 AI 设置里配置可用的 LLM 站点与模型。
+This project plugs into Touhou Little Maid's native AI chat system to reach a large language model and does not implement an LLM layer of its own. A working LLM endpoint and model must be configured in Touhou Little Maid's AI settings first.
 
-注册的 AI 工具：
+Registered AI tools:
 
-| 工具 | 参数 | 作用 |
+| Tool | Parameters | Effect |
 | --- | --- | --- |
-| `query_survival_status` | 无 | 返回当前目标、血量、饥饿、主手物品、是否有种子、附近威胁等 |
-| `set_survival_goal` | `goal`（`wood`/`ore`/`farm`/`sow`/`harvest`/`explore`/`build`/`idle`/`auto`）、`entity_id`（可选） | 强制指定生存目标；`auto` 表示恢复自动轮换。调用时会自动把「自主生存」任务重新挂回女仆 |
+| `query_survival_status` | none | Returns the current goal, health, hunger, main-hand item, whether she has seeds, nearby threats, etc. |
+| `set_survival_goal` | `goal` (`wood` / `ore` / `farm` / `sow` / `harvest` / `explore` / `build` / `idle` / `auto`), `entity_id` (optional) | Forces the survival goal; `auto` restores the automatic rotation. The call automatically re-attaches the Self-Survival task to the maid. |
 
-> ⚠️ **给 AI 下命令的注意点**：车万女仆还有一个原生工具 `switch_work_task`，它切换的是**工作任务本身**。早期版本里模型听到「去挖矿」会误用它把女仆切成「空闲」，导致自主生存完全停摆。现在做了四层处理：
+> ⚠️ **Things to know when giving the AI orders**: Touhou Little Maid also has a native tool `switch_work_task`, which switches the **work task itself**. In earlier versions a model hearing "go mining" would misuse it to switch the maid to "Idle", stopping Self-Survival completely. There are now four layers of protection:
 >
-> 1. **任务锁定（硬拦截）**：本模组用同一个工具 id 覆盖了 `switch_work_task`，女仆在自主生存任务上且处于锁定状态时，AI 想把她切到别的任务会被直接拒绝，并收到「改用 `set_survival_goal`」的提示，模型通常在同一轮就会纠正；
-> 2. `survival_status` 提示词上下文里增加了路由规则（工作任务是自主生存时，采集类指令必须用 `set_survival_goal`，不要用 `switch_work_task`）；
-> 3. `set_survival_goal` 的工具说明里也写明了这条规则，并且**执行时会自动把任务挂回自主生存**；
-> 4. 万一还是被切走了（比如你手动解锁过），用 `/msai auto` 或潜行右键一键复位。
+> 1. **Task lock (hard block)**: this mod overrides `switch_work_task` under the same tool id, so while the maid is on Self-Survival and locked, an AI attempt to move her to another task is refused outright with a hint to "use `set_survival_goal` instead", which the model usually follows within the same turn;
+> 2. The prompt context of `survival_status` now includes routing rules (when the work task is Self-Survival, gathering instructions must use `set_survival_goal`, not `switch_work_task`);
+> 3. The tool description of `set_survival_goal` states the same rule, and **executing it automatically re-attaches the Self-Survival task**;
+> 4. If she was switched away anyway (for example after you unlocked it manually), `/msai auto` or a sneak right-click resets everything in one step.
 
-### 7. 接入 DeepSeek 等大模型对话
+### 7. Connecting a large language model such as DeepSeek
 
-车万女仆 1.5.3 自带完整的 AI 对话能力，本模组只是往它的工具表里加了两个工具。开启步骤：
+Touhou Little Maid 1.5.3 ships full AI chat support; this mod only adds two entries to its tool table. To enable it:
 
-1. 在主界面 `Mods → 车万女仆 → Config → AI`（或 `config/touhou_little_maid/` 下的 AI 配置）中确认 `llmEnabled = true`。
-2. 站点配置文件：`config/touhou_little_maid/sites/llm.json`。首次启动会自动写入默认站点，其中内置 `deepseek`：
-   - `url`：`https://api.deepseek.com/chat/completions`
-   - `models`：`deepseek-v4-flash`、`deepseek-v4-pro`
-   - 填入你自己的 `secretKey`（DeepSeek 控制台申请），`enabled = true`
-3. 游戏内走到女仆 12 格内（`maidCanChatDistance`），**看着女仆按聊天键 T**，即可打开 AI 对话界面；语音输入默认 X 键。
-4. 改完站点文件后在游戏内执行 `/tlm ai_chat reload` 重载；`/tlm ai_chat tool` 可以列出已注册的工具（应能看到 `query_survival_status` 与 `set_survival_goal`），`/tlm ai_chat context` 查看上下文分类。
+1. In `Mods → Touhou Little Maid → Config → AI` on the main screen (or the AI config under `config/touhou_little_maid/`) make sure `llmEnabled = true`.
+2. Site config file: `config/touhou_little_maid/sites/llm.json`. A default site is written on first launch, and it contains `deepseek`:
+   - `url`: `https://api.deepseek.com/chat/completions`
+   - `models`: `deepseek-v4-flash`, `deepseek-v4-pro`
+   - Fill in your own `secretKey` (requested from the DeepSeek console) and set `enabled = true`
+3. In game, walk within 12 blocks of the maid (`maidCanChatDistance`) and **press the chat key T while looking at her** to open the AI chat screen; voice input defaults to the X key.
+4. After editing the site file, run `/tlm ai_chat reload` in game to reload; `/tlm ai_chat tool` lists the registered tools (you should see `query_survival_status` and `set_survival_goal`), and `/tlm ai_chat context` shows the context categories.
 
-注册的 AI 上下文分类：
+Registered AI context categories:
 
-- `survival_status`（自动加入提示词）：`survival_goal`、`survival_summary`、`survival_tool_plan`
-- `survival_threat`（按需查询，通过 `query_game_context`）：`nearby_monster`、`combat_readiness`
+- `survival_status` (added to the prompt automatically): `survival_goal`, `survival_summary`, `survival_tool_plan`
+- `survival_threat` (queried on demand through `query_game_context`): `nearby_monster`, `combat_readiness`
 
-示例对话：「你现在在做什么？」「去砍树」「附近有怪物吗？」「别打架，回家待着」「去挖矿（会自己挖阶梯井下矿）」。
+Example conversations: "What are you doing right now?", "Go chop some trees", "Are there monsters nearby?", "Don't fight, go home and stay there", "Go mining" (she digs her own stairwell shaft down).
 
-### 8. 指挥她挖矿：会自己挖阶梯井
+### 8. Ordering her to mine: she digs her own stairwell
 
-把目标强制设为 `ore` 后，如果工作范围里找不到露天的矿，她会自己往下开阶梯井找矿：
+Once the goal is forced to `ore`, if no ore is exposed inside her work range she digs a stairwell shaft down:
 
-- 每走一步挖两格（身前脚部高度一格 + 下方一格），形成可上下行走的台阶，**不会挖 1x1 垂直井**（那样她爬不出来还会摔伤）。
-- 阶梯井单方向最多挖 `shaftDepth` 步（默认 24），然后换一个方向继续；四个方向都不安全就停手并（在 `debugLog` 下）记录原因。
-- 挖开的空间暴露出的矿石会立刻被采掉——因为女仆的「限制区域」是三维距离，挖深之后普通矿石搜索找不到这些矿。
-- **身边就有能挖的矿时不会挖井**：开挖前会检查周围 5 格内有没有用当前镐就能采、且走得到的矿石；有就直接去挖，只有一处都够不着时才开始下挖。
-- 遇到岩浆、水、基岩、无实心落脚面（下面是洞穴）会自动换方向；镐不对应矿物掉落时不会乱挖。
-- 挖井期间会临时解除车万女仆的「家模式」限制（否则一旦离开工作点超过「工作范围 + 4 格」就会被传送回去），挖矿命令结束后自动恢复；手动复位（潜行右键 / `/msai auto`）会立即恢复。
-- **自动轮换时绝不挖阶梯井**：只有在被指挥（`forced`）且目标为 `ore` 时才会启动，这与「自主生存时找不到矿就原地等」的设计一致。
-- 关掉 `[activities] mineShafts` 可完全禁止该行为。
+- Each step digs two blocks (one at foot height in front + one below it), producing stairs she can walk up and down, and she **never digs a 1×1 vertical shaft** (she could not climb out and would take fall damage).
+- A shaft runs at most `shaftDepth` steps in one direction (24 by default), then she turns to another direction; if all four directions are unsafe she stops and (with `debugLog`) logs the reason.
+- Ores exposed by the dug-out space are mined immediately — once she is deep, the maid's "restricted area" is a 3D distance, so the regular ore search cannot find them.
+- **She does not dig a shaft when there is an ore right next to her**: before starting she checks for ore within 5 blocks that her current pickaxe can harvest and that she can walk to; if there is one she mines it, and only starts digging when nothing is reachable.
+- Lava, water, bedrock or a missing solid footing (a cave underneath) makes her change direction automatically; she will not mindlessly mine blocks the pickaxe cannot drop.
+- While the shaft is being dug Touhou Little Maid's "home mode" restriction is lifted temporarily (otherwise leaving the work point by more than "work range + 4" blocks would teleport her back), and it is restored as soon as the mining order ends; a manual reset (sneak right-click / `/msai auto`) restores it immediately.
+- **The automatic rotation never digs a shaft**: it only starts when she is commanded (`forced`) with the `ore` goal, which matches the "wait in place when no ore is found" design of Self-Survival.
+- Turning off `[activities] mineShafts` disables the behavior completely.
 
-### 9. 三种农活：farm / sow / harvest
+### 9. The three farm goals: farm / sow / harvest
 
-| 目标 | 开垦裸土 | 空耕地播种 | 收成熟作物 | 割草找种子 |
+| Goal | Till bare dirt | Plant on empty farmland | Harvest mature crops | Cut grass for seeds |
 |---|---|---|---|---|
-| `farm`（明确下令） | ✅ | ✅ | ❌ | ✅ |
-| `farm`（自动轮换） | ❌ | ✅ | ❌ | ✅ |
+| `farm` (explicit order) | ✅ | ✅ | ❌ | ✅ |
+| `farm` (automatic rotation) | ❌ | ✅ | ❌ | ✅ |
 | `sow` | ❌ | ✅ | ❌ | ✅ |
-| `harvest` | ❌ | ❌ | ✅（留茬） | ❌ |
+| `harvest` | ❌ | ❌ | ✅ (leaves stubble) | ❌ |
 
-- 说「种地」「种田」→ 用 `farm`：**明确下令**时会开垦新地并播种（田会变大）；自动轮换轮到 farm 时只往已有耕地播种，不开垦；
-- 说「只种不开垦」「别扩田了，把空地种上」→ 用 `sow`：只在已有空耕地播种；
-- 说「收菜」「收成熟作物」→ 用 `harvest`：只收，收完留茬可再收；
-- `sow` 与 `harvest` 不在自动轮换里；自动轮换只有 砍树 → 挖矿 → 种田（farm，只播种不开垦）→ 探索。
+- Saying "farm the land" → use `farm`: when **explicitly ordered** it tills new ground and plants (the field grows); when the automatic rotation reaches farm it only plants on existing farmland and does not till;
+- Saying "plant only, do not expand" → use `sow`: plants only on existing empty farmland;
+- Saying "harvest the crops" → use `harvest`: harvest only, and the stubble makes the field harvestable again later;
+- `sow` and `harvest` are not part of the automatic rotation; the rotation is only chop trees → mine → farm (only planting, no tilling) → explore.
 
-想把田固定住：下 `sow`；想让它继续扩：下 `farm`。
+To freeze the field size: order `sow`; to keep it growing: order `farm`.
 
+### 10. Ordering a harvest (harvest only, no planting)
 
-### 10. 指挥她收获成熟作物（只收不种）
+With the goal set to `harvest` she does exactly one thing: find **already mature** crops, put the produce into her inventory, and reset the crops to seedlings in the ground.
 
-把目标设成 `harvest` 之后，她只做一件事：找**已经成熟**的作物，把产物收进背包，然后把作物重置回幼苗期留在地里。
+- She does not till, does not plant, does not spend seeds, and does not run off to cut grass for seeds (`farm` does not harvest mature crops either, so the two never overlap);
+- On reaching a point she harvests the mature crops in the whole patch around her (`farmPatchRadius`, 5×5 by default);
+- The stubble stays, so the same field can be harvested again later;
+- The goal is not in the automatic rotation, so she never harvests on her own — only when you explicitly order it.
 
-- 不翻地、不播种、不消耗种子，也不会跑去割草找种子（`farm` 也不会收成熟作物，两边不重复）；
-- 一次到达会把周围一片（`farmPatchRadius`，默认 5×5）里的成熟作物一起收掉；
-- 收完留茬，所以同一块田过一阵还能再收一次；
-- 自动轮换里没有这个目标，所以平时她不会自己抢收，只在你明确下令时才收。
-
-三种下达方式：
+Three ways to order it:
 
 ```
 /msai goal harvest
 ```
 
-- 对着 12 格内的她按 T 说：「保持自主生存，把目标设成 harvest，只收成熟作物」；
-- `harvest` 与 `farm` 共用 `[activities] farmCrops`，没有单独开关。
+- Press T within 12 blocks of her and say: "keep self-survival, set the goal to harvest, only harvest mature crops";
+- `harvest` shares `[activities] farmCrops` with `farm` and has no separate switch.
 
-现在的分工是：`harvest` 只收（留茬），`farm` 只开垦与播种，两者职责不重叠。想「收完再补种」就依次下 `harvest` → `farm`。
+The division of labor is now: `harvest` only harvests (leaving stubble), `farm` only tills and plants — the two do not overlap. For "harvest and then replant", order `harvest` → `farm` in sequence.
 
+### 11. Ordering her to build a house (build)
 
-### 11. 指挥她盖房子（build）
+She only builds when the goal is set to `build` (`/msai goal build`, or "build a small house" in AI chat). The goal is not in the automatic rotation, so she never breaks ground on her own.
 
-只有目标被设成 `build` 时才会盖房（`/msai goal build`，或 AI 对话「盖一间小房子」）。自动轮换里没有这个目标，所以平时她绝不会自己动土。
+- Fixed blueprint: **5×5 floor, three-block-high walls, flat roof, one two-block-high doorway in the middle of the front**, 63 blocks in total;
+- Materials come **only from her inventory**: planks → cobblestone / stone / stone bricks / deepslate bricks → logs (whatever is available, mixing is fine); when she runs out she **goes to chop trees for logs herself** (and mines stone if she carries a pickaxe) — turn off `buildGathersMaterials` if you do not want her wandering; the foundation is remembered in her own data (not the "home"), and a foundation more than 64 blocks away is abandoned automatically and a new site is picked near her;
+- Site selection: within 8 blocks of her, 25 solid columns of ground, four layers of clear space, and inside her home / work range; if nothing is found the reason is written to the log;
+- Progress is not stored as a counter: every pass she scans the blueprint for the first block that is "still air", so **pausing halfway, rejoining the world or coming back with more materials all resume the same build**;
+- She will not wall herself in (when the next block is exactly at her head or feet she walks out through the doorway first);
+- Changing the goal, `/msai auto` or `/msai goal <other goal>` all **forget the old foundation**, and the next `build` picks a new site.
 
-- 蓝图固定：**5×5 地面、三格高墙、平顶、正面中间一个两格高门洞**，共 63 格；
-- 材料只用**她背包里的**：木板 → 圆石/石头/石砖/深板岩砖 → 原木（有什么用什么，可以混着盖）；用完了她会**自己去砍树**补原木（背包里有镐子时也会顺手挖石头），不想让她乱跑就关 `buildGathersMaterials`；地基记在她自己的数据里（不是「家」），旧地基离她超过 64 格时会自动放弃并在她附近重新选址；
-- 选址：离她 8 格内、25 列地面都是实心方块、四层空间全空、且在家园/工作范围内；找不到平地会在日志里说明；
-- 进度不存计数器：她每次扫描蓝图找第一格「还是空气」的位置，所以**中途停手、重进世界、补材料回来都能接着盖**；
-- 她不会把自己砌进墙里（下一格正好是她的头/脚位置时，会先走到门口外面）；
-- 换目标、`/msai auto`、`/msai goal 其它目标` 都会**忘记旧地基**，下次 `build` 重新选址。
+To move the site: `/msai auto` and then `/msai goal build`. To check progress: the `build site` line in `/msai status` shows the coordinates and the number of remaining blocks.
 
-想换地方：先 `/msai auto` 再 `/msai goal build`。想看进度：`/msai status` 里的 `build site` 会显示坐标和剩余方块数。
+## Configuration
 
-## 配置
-
-配置文件：`.minecraft/config/maidsurvivalai-common.toml`（首次启动后生成）。
+Config file: `.minecraft/config/maidsurvivalai-common.toml` (created on first launch).
 
 ```toml
 [general]
-    # 总开关
+    # Master switch
     enabled = true
-    # 输出调试日志（排查问题时打开）
+    # Emit debug logs (turn on when diagnosing problems)
     debugLog = false
 
 [activities]
     chopTrees = true
     mineOres = true
     farmCrops = true
-    # 只有明确下令的 farm 才把泥土/草方块开垦成新耕地
+    # Only an explicitly ordered farm turns dirt/grass into new farmland
     tillOnlyWhenOrdered = true
-    # 明确下令种田时，没种子也先开垦一小片地（随后会去打草找种子）
+    # When farming is explicitly ordered, till a small patch even without seeds (grass is cut for seeds afterwards)
     tillWithoutSeeds = true
     explore = true
     fightHostiles = true
-    # 有弓/弩且有弹药时远程射击
+    # Shoot from range when a bow/crossbow and ammo are available
     rangedWeapons = true
-    # 挖矿道时插火把照明
+    # Place torches for light while digging a tunnel
     placeTorches = true
-    # 着火时用水桶自救（水桶变成空桶）
+    # Put herself out with a water bucket when on fire (the bucket becomes empty)
     extinguishWithBucket = true
-    # 没有种子时去打草收集种子
+    # Cut grass to collect seeds when there are none
     gatherSeeds = true
-    # 被指挥挖矿时允许开挖阶梯井找矿
+    # Allow digging a stairwell shaft when ordered to mine
     mineShafts = true
-    # 被指挥建造时允许盖 5×5 小屋
+    # Allow building a 5×5 hut when ordered to build
     buildHouses = true
-    # 建造材料用完后自己去砍树/挖石头
+    # Chop trees / mine stone for more materials when building materials run out
     buildGathersMaterials = true
 
 [crafting]
-    # 缺少目标所需工具时，自己采集材料并制作
+    # Gather materials and craft the tool a goal needs when it is missing
     autoCraftTools = true
-    # 3x3 工具配方需要工作台；附近没有时允许自己造一个并放下
+    # 3x3 tool recipes need a crafting table; allow crafting and placing one when there is none nearby
     placeCraftingTable = true
-    # 背包里有更好的材料时，把镐子换成更高一档（石 → 铁 → 钻石）
+    # Upgrade the pickaxe to a higher tier when better materials are in the inventory (stone → iron → diamond)
     upgradePickaxe = true
 
 [inventory]
-    # 背包快满时整理杂物（圆石/泥土/沙砾等），给矿与工具腾位置
+    # Tidy junk (cobblestone/dirt/gravel, ...) when the inventory gets full, to make room for ores and tools
     inventoryCleanup = true
-    # 背包占用超过该百分比就触发清理
+    # Clean up once inventory usage exceeds this percentage
     cleanupThresholdPercent = 85
-    # 杂物交给主人而不是丢地上（主人 24 格内且背包有空位时才生效）
+    # Hand junk to the owner instead of dropping it (only when the owner is within 24 blocks and has free slots)
     giveJunkToOwner = true
 
 [routing]
-    # 拒绝 AI 调用原版 switch_work_task 把女仆从自主生存切走（手动 GUI 不受影响）
+    # Reject AI calls to the vanilla switch_work_task that move the maid off Self-Survival (manual GUI switching is unaffected)
     taskLock = true
 
 [tuning]
-    # 血量百分比低于该值时撤退
+    # Retreat when health percentage falls below this value
     retreatHealthPercent = 30
-    # 每个目标的持续 tick（20 tick = 1 秒）
+    # Duration of each goal in ticks (20 ticks = 1 second)
     goalDurationTicks = 600
-    # 单次砍树最大高度
+    # Maximum tree height chopped in one go
     treeHeight = 8
-    # 单次挖矿最大方块数
+    # Maximum number of blocks mined from one vein
     veinSize = 12
-    # 探索半径
+    # Exploration radius
     exploreRadius = 16
-    # 阶梯井每个方向最多挖多少步
+    # Maximum steps per direction in a stairwell shaft
     shaftDepth = 24
-    # 到达后连带开垦/播种的半径（0 = 只做一格，2 = 5x5）
+    # Radius of the patch tilled/planted after arriving (0 = single block, 2 = 5x5)
     farmPatchRadius = 2
-    # 战斗多久毫无进展就放弃目标（20 tick = 1 秒）
+    # How long combat may make no progress before the target is dropped (20 ticks = 1 second)
     combatGiveUpTicks = 100
-    # 放弃过的目标在这段 tick 内不再被重新选中
+    # Ticks during which a dropped target is not picked again
     combatIgnoreTicks = 200
-    # 覆盖车万女仆的工作范围（默认 12）：数字越大活动范围越大，0 = 保持原版
+    # Override Touhou Little Maid's work range (default 12): higher means a larger area, 0 = keep the vanilla value
     workRange = 32
 ```
 
-修改后需要重启游戏（或重新加载世界）生效。
+Changes take effect after restarting the game (or reloading the world).
 
-## 故障排查
+## Troubleshooting
 
-| 现象 | 排查方向 |
+| Symptom | What to check |
 | --- | --- |
-| 任务列表里没有「自主生存」 | 确认车万女仆版本 ≥ 1.5.3、模组已加载（日志有 `Maid Survival AI initialized.`） |
-| 女仆站着不动 | 女仆可能处于休息时段；检查是否在工作时间、工作范围是否过小、背包是否有对应工具 |
-| 田一直在变大 / 想固定现有田 | 自动轮换里的 farm 已经不再开新地；若仍在扩田，说明当前处于「明确下令」的 farm（forced），用 `/msai auto` 回到自动模式，或改用 `sow` |
-| 自动模式下她明明有锄头和种子却不去开荒 | 设定如此：开垦需要明确下令（`set_survival_goal` 的 `farm` 或 `/msai goal farm`）。自动轮换只往已有耕地播种，`tillOnlyWhenOrdered = false` 可恢复旧行为 |
-| 田里有熟菜她却不收 | 设定如此：`farm` 只开垦播种。想收就下 `/msai goal harvest`（只收留茬），想收完再种就 `harvest` → `farm` |
-| 让她收菜却顺手种上了 | 那个是 `farm` 目标（收 + 补种）；想只收不种请把目标设成 `harvest` |
-| 只砍树不挖矿 | 需要背包里有镐（`autoCraftTools` 开启时会自己造）；或 `mineOres` 被关闭；或附近没有矿 |
-| 没有工具就一直站着 | 检查 `crafting.autoCraftTools` 是否被关闭；工作范围里是否**既没有树也没有石头**（造工具需要原木与圆石）；背包是否已满 |
-| 走到矿边停一下就走 / 原地来回 | 旧版本多个到达任务互相清目标，现已改为单一分发式到达任务，请确认使用的是 `build/libs` 里最新的 jar |
-| 地上多了工作台 | 3x3 配方需要工作台。关掉 crafting.placeCraftingTable 后，只有附近 5 格内已有工作台时才会合成工具 |
-| 让她挖矿却原地等 / 不往下挖 | 阶梯井只在**被指挥**时启用：通过 `set_survival_goal` 把目标设成 `ore` 并带 `forced`；同时确认 `[activities] mineShafts = true`。自动轮换模式下按设计不会挖井 |
-| 挖了两步就换方向 / 停手 | 前方是水、岩浆、基岩，或下方没有实心落脚面（下面是洞穴），她会自动换向；四个方向都不安全就停手 |
-| 在泥土、草方块上不挖井 | 旧版本要求「工具必须匹配方块」，而镐对泥土不算匹配。新版本只对需要正确工具的方块（矿石、石头等）做检查，软方块用镐即可挖开；确认使用的是 `build/libs` 里最新的 jar |
-| 挖井挖到一半突然被传送回工作点 | 车万女仆的家模式会在离开工作点超过「工作范围 + 4 格」时把她传送回去。新版本挖井期间会临时解除该限制，命令结束后恢复；若仍出现，确认是最新 jar 且 `[activities] mineShafts = true` |
-| 种田时跑到水边甚至泡在水里 | 水方块也属于「可替换」，旧版本会把水下的耕地当成可播种。新版本要求上方必须是可替换**且不是液体**的方块；确认使用的是最新 jar |
-| 造了木镐却不挖石头 | 石制工具需要圆石；确认工作范围内有石头/深板岩露头，且 `mineOres` 或补给流程未被其它更高优先级行为（战斗/撤退）长期打断 |
-| 不战斗 | 需要主手/背包里有武器（带攻击力属性的物品）；`fightHostiles` 是否关闭；目标是否被车万女仆攻击忽略规则排除 |
-| 挖阶梯井挖几格就爬上来、换个地方再挖 | 旧版本挖井时关掉了家模式，跟随行为会因「离主人超过工作范围 - 2 格」把她拽回地表；新版本下井后加大跟随判定的半径，并且一旦开始下挖就暂停远处矿石搜索（只挖新露出的矿）。确认用的是最新 jar，且 `debugLog = true` 时日志里能看到连续的 `dug shaft step at ...` |
-| 想让她的活动范围更大 | `[tuning] workRange`（默认 32，0 = 保持车万女仆原值）会在启动时覆盖车万女仆的 `MaidWorkRange`，改完要重启游戏 |
-| 有弓/弩却还是冲上去近战 | 需要背包里**有箭**（弩也可用副手烟花）才会走远程；另外 `[activities] rangedWeapons` 必须为 `true`，而且目标要进入比她武器射程稍大的范围 |
-| 挖矿道里还是漆黑、不插火把 | 确认 `[activities] placeTorches = true`，并且背包里确实有火把；亮度 ≥ 9 的段落按设计不会浪费火把 |
-| 着火后只会跑、不会自救 | 需要背包里**有 WATER_BUCKET**（水桶会变成空桶）；`[activities] extinguishWithBucket = true`；手持车万女仆灭火器时走的是原版灭火行为 |
-| 她对着够不到的怪僵住 / 一直站在原地射远处的东西 | 现在有超时放弃了：`[tuning] combatGiveUpTicks`（默认 100 tick ≈ 5 秒）内看不见目标、近战贴不上去、目标跑出工作范围或超过 20 格，就会丢掉目标；`combatIgnoreTicks` 决定多久内不再选它。若仍僵持，确认是最新 jar |
-| 一直撤退 | 血量低于阈值且附近有威胁，属正常行为；可调低 `retreatHealthPercent` 或先治疗女仆 |
-| 破坏方块没有掉落 | 掉落会被直接放进女仆背包；背包满了才会掉在地上 |
-| 背包满了、东西一直掉在地上 | 确认 `[inventory] inventoryCleanup = true`。她会按 `cleanupThresholdPercent` 清理圆石、泥土、沙砾、凝灰岩等杂物，并优先塞进你的背包（`giveJunkToOwner`）；你不在 24 格内或你的背包也满了才会掉地上。矿石、工具、武器、食物、原木、木板、种子永远不会被丢 |
-| 刚造好的工具出现在地上 | 说明当时背包一个空位都没有，且你不在附近接收杂物；开启 `inventoryCleanup` 并调低 `cleanupThresholdPercent` 可以避免 |
-| 她把自己丢的杂物又捡回来 | 旧版本没有拾取守卫。新版本丢出的杂物会被标记，女仆不会捡（玩家仍可捡走）；确认使用的是最新 jar |
-| 我说「去挖矿」她却切成「空闲」 | 模型误用了原生 `switch_work_task`。新版本默认锁定该工具，会拒绝切换并引导模型改用 `set_survival_goal`；若你手动 `/msai unlock` 过，用 `/msai lock` 锁回去，或 `/msai auto` 直接复位 |
-| AI 回复「不能切换任务」或「已锁定」 | 这是任务锁定在生效：她要留在自主生存上。想让她换成别的原版任务，先 `/msai unlock`，或直接在女仆界面里切换 |
-| 锁定后 AI 还是把她切走了 | 确认 `[routing] taskLock = true`，并检查是否有其它模组也注册了 `switch_work_task`（后注册者会覆盖本模组）。可用 `/tlm ai_chat tool` 查看工具列表 |
-| 挖阶梯井时挖两格就爬出来、换个地方再挖两格 | 旧版本每 40 秒会「恢复家模式」，随后 `SchedulePos` 把她往工作点带，于是每次只挖一步。现在只要挖矿指令还在，家模式就一直保持解除，挖到 `/msai auto` 或换目标为止 |
-| 下令种田她却只站着（背包没种子） | 旧版本没有种子就不开垦。现在明确下令时会先开垦一小片（`[activities] tillWithoutSeeds`），再去打草找种子；找不到草时她会在工作范围里游走等待 |
-| 房子没有门、屋顶是实心的、墙矮了一截 | 这是旧版本蓝图参数顺序写错的 bug（`isShell(dx, y, dz)` 应为 `isShell(dx, dz, y)`），新版本已修 |
-| 下令建房她却站着不动 | 日志里会有 `could not find a flat 5x5 spot to build on`：附近 8 格内没有 25 列都平整的空地，先清一块地或换个位置 |
-| 换地方后下建造令她又跑回原来的地方 | 旧地基离她超过 64 格时会自动换新址（`debugLog` 里是 `too far away now, looking for a new one`）；距离不到 64 格时请先 `/msai auto` 再 `/msai goal build` 清掉旧地基 |
-| 房子盖到一半停了 | 先看 `buildGathersMaterials` 是否为 `true`：为真时她会自己去砍树补材料；附近没有树/石头、或者她手上没有工具又砍不动树时才会真的停下来，补材料后继续且进度不用重来 |
-| 她盖的房子挡路了 | 换目标只会忘记旧地基，**不会拆**已盖的方块，需要你自己拆 |
-| `/msai` 提示找不到女仆 | 命令只作用于 16 格内、属于你、最近的那只女仆；先走近她再执行 |
-| 想让女仆立刻换目标 | 用 AI 工具 `set_survival_goal`，或把 `goalDurationTicks` 调小 |
-| AI 工具不生效 | 车万女仆的 AI 聊天需要配置 LLM 站点与模型；工具列表只在 AI 已启用时可见 |
+| "Self-Survival" is missing from the task list | Make sure Touhou Little Maid is ≥ 1.5.3 and the mod is loaded (the log shows `Maid Survival AI initialized.`) |
+| The maid stands still | She may be in her rest hours; check that it is work time, that the work range is not too small, and that she has the matching tool |
+| The field keeps growing / you want to freeze it | `farm` in the automatic rotation no longer tills new ground; if it still grows you are on an *explicitly ordered* `farm` (forced), so use `/msai auto` to return to automatic mode or switch to `sow` |
+| In automatic mode she has a hoe and seeds but does not till | By design: tilling needs an explicit order (`farm` through `set_survival_goal` or `/msai goal farm`). The rotation only plants on existing farmland; `tillOnlyWhenOrdered = false` restores the old behavior |
+| Mature crops are in the field but she does not harvest | By design: `farm` only tills and plants. Order `/msai goal harvest` to harvest (leaving stubble), or `harvest` → `farm` to harvest and then replant |
+| Asked her to harvest but she also planted | That was the `farm` goal (harvest + replant); set the goal to `harvest` to harvest only |
+| Only chops trees, never mines | She needs a pickaxe in her inventory (with `autoCraftTools` on she crafts one); or `mineOres` is off; or there is no ore nearby |
+| Stands still when she has no tools | Check whether `crafting.autoCraftTools` is off; whether the work range has **neither trees nor stone** (tools need logs and cobblestone); whether the inventory is full |
+| Walks to an ore, pauses, then leaves / paces back and forth | Older versions had several arrive tasks clearing each other's goal; this is now a single dispatching arrive task — make sure you run the newest jar from `build/libs` |
+| A crafting table appeared on the ground | 3x3 recipes need a crafting table. With `crafting.placeCraftingTable` off she only crafts when a table is already within 5 blocks |
+| Ordered mining but she waits in place / does not dig down | Stairwell mining only runs when **commanded**: set the goal to `ore` through `set_survival_goal` with `forced`, and check `[activities] mineShafts = true`. The automatic rotation never digs, by design |
+| Digs two steps then changes direction / stops | Water, lava or bedrock ahead, or no solid footing below (a cave underneath); she turns around automatically and stops when all four directions are unsafe |
+| Does not dig a shaft on dirt or grass | Older versions required the tool to "match" the block, and a pickaxe does not match dirt. Current versions only enforce the tool for blocks that need one (ores, stone, ...); soft blocks can be dug with a pickaxe — make sure you run the newest jar |
+| Teleported back to the work point halfway through a shaft | Touhou Little Maid's home mode teleports her back when she is more than "work range + 4" blocks from the work point. Current versions lift that restriction while the shaft is being dug and restore it when the order ends; if it still happens, check that you run the newest jar with `[activities] mineShafts = true` |
+| Walks to the water's edge, or even into the water, while farming | Water blocks count as "replaceable", so older versions treated farmland under water as plantable. Current versions require the block above to be replaceable **and not a liquid** — make sure you run the newest jar |
+| Crafted a wooden pickaxe but does not mine stone | Stone tools need cobblestone; check that stone/deepslate is exposed inside the work range and that `mineOres` or the resupply routine is not being interrupted for long by higher-priority behavior (combat/retreat) |
+| Does not fight | She needs a weapon (an item with an attack attribute) in hand or in her inventory; check `fightHostiles`; and whether the target is excluded by Touhou Little Maid's attack-ignore rules |
+| Climbs out after a few blocks of shaft, digs elsewhere | Older versions disabled home mode while digging, so the follow behavior dragged her back to the surface when she was "more than work range - 2 blocks from the owner"; current versions widen the follow radius underground and pause the distant ore search once digging starts (she only mines newly exposed ores). Make sure you run the newest jar; with `debugLog = true` the log shows consecutive `dug shaft step at ...` lines |
+| Want a larger activity range | `[tuning] workRange` (32 by default, 0 = keep Touhou Little Maid's value) overrides `MaidWorkRange` on startup; restart the game after changing it |
+| Has a bow/crossbow but still charges into melee | Ranged combat needs **arrows** in the inventory (a crossbow may use off-hand fireworks), `[activities] rangedWeapons` must be `true`, and the target must come within slightly more than her weapon range |
+| The tunnel is still dark and no torches are placed | Check `[activities] placeTorches = true` and that she actually carries torches; sections at light ≥ 9 are skipped by design so torches are not wasted |
+| On fire she only runs and does not put it out | She needs a **WATER_BUCKET** in her inventory (the bucket becomes empty), and `[activities] extinguishWithBucket = true`; with Touhou Little Maid's fire extinguisher in hand she uses the vanilla extinguishing behavior |
+| Freezes on a mob she cannot reach / keeps shooting at something far away | There is now a give-up timeout: if for `[tuning] combatGiveUpTicks` (100 ticks ≈ 5 s by default) she cannot see the target, cannot close to melee, the target leaves her work range, or it is more than 20 blocks away, she drops it; `combatIgnoreTicks` decides how long before she may pick it again. If it still happens, check that you run the newest jar |
+| Keeps retreating | Health below the threshold with a threat nearby is normal behavior; lower `retreatHealthPercent` or heal the maid first |
+| Broken blocks leave no drops | Drops go straight into her inventory, and only fall on the ground when it is full |
+| Inventory full and items keep dropping on the ground | Check `[inventory] inventoryCleanup = true`. She cleans junk (cobblestone, dirt, gravel, tuff, ...) at `cleanupThresholdPercent` and prefers putting it into your inventory (`giveJunkToOwner`); it hits the ground only when you are not within 24 blocks or your inventory is full too. Ores, tools, weapons, food, logs, planks and seeds are never thrown away |
+| A freshly crafted tool lies on the ground | Her inventory had no free slot and you were not nearby to take the junk; enable `inventoryCleanup` and lower `cleanupThresholdPercent` |
+| She picks her own dropped junk back up | Older versions had no pickup guard. Current versions mark dropped junk so she ignores it (players can still pick it up) — make sure you run the newest jar |
+| Said "go mining" but she switched to "Idle" | The model misused the vanilla `switch_work_task`. Current versions lock that tool by default, reject the switch and steer the model to `set_survival_goal`; if you ran `/msai unlock`, lock it again with `/msai lock`, or reset with `/msai auto` |
+| The AI replies "cannot switch task" or "locked" | That is the task lock working: she must stay on Self-Survival. To move her to another vanilla task, run `/msai unlock` first or switch in the maid GUI |
+| After locking, the AI still switched her away | Check `[routing] taskLock = true` and whether another mod also registers `switch_work_task` (the later registration wins). `/tlm ai_chat tool` lists the tools |
+| Digging a shaft she climbs out every two blocks and digs two more elsewhere | Older versions restored home mode every 40 seconds, after which `SchedulePos` pulled her toward the work point, so each cycle dug a single step. Now home mode stays lifted as long as the mining order is active, until `/msai auto` or a new goal |
+| Ordered farming but she just stands there (no seeds) | Older versions refused to till without seeds. An explicit order now tills a small patch first (`[activities] tillWithoutSeeds`) and then looks for seeds in grass; with no grass she wanders inside her work range |
+| The house has no door, a solid roof, or a wall one block short | That was a bug from the wrong blueprint argument order in older versions (`isShell(dx, y, dz)` should be `isShell(dx, dz, y)`), fixed in current versions |
+| Ordered a build but she stands still | The log contains `could not find a flat 5x5 spot to build on`: no spot within 8 blocks has 25 solid, level columns — clear an area or move somewhere else |
+| After moving, a build order sends her back to the old place | An old foundation more than 64 blocks away is abandoned automatically (`too far away now, looking for a new one` in `debugLog`); if it is closer, run `/msai auto` and then `/msai goal build` to forget it |
+| The house stopped halfway | First check `buildGathersMaterials`: when `true` she goes to chop logs for more materials; she really stops only when there are no trees/stone nearby, or she has no tool and cannot chop. Supply materials and she continues without losing progress |
+| Her house blocks the way | Changing goals only forgets the old foundation, it does **not** tear down placed blocks; you have to remove them yourself |
+| `/msai` says it cannot find a maid | The command only affects the nearest maid within 16 blocks that belongs to you; walk closer first |
+| Want her to switch goals immediately | Use the AI tool `set_survival_goal`, or lower `goalDurationTicks` |
+| The AI tools do not work | Touhou Little Maid's AI chat needs an LLM site and model configured; the tool list is only visible while AI is enabled |
 
-开启 `debugLog = true` 后，日志中会出现 `[MaidSurvivalAI]` 前缀的行为记录（目标切换、撤退目标、探索目标、头脑行为数量等）。
+With `debugLog = true` the log contains behavior records prefixed `[MaidSurvivalAI]` (goal switches, retreat targets, explore targets, number of brain behaviors, ...).
 
-## 从源码构建
+## Building from source
 
 ```bat
 cd D:\MCDev\MaidSurvivalAI
 gradlew.bat build
 ```
 
-产物：`build/libs/maidsurvivalai-1.0.0.jar`。
+Artifact: `build/libs/maidsurvivalai-1.0.0.jar`.
 
-- 依赖 `libs/touhou_little_maid-1.5.3.jar`（通过 `flatDir` 引用并在编译期 deobf 到 official 映射）。
-- 需要 JDK 17（`build.gradle` 使用 `java.toolchain.languageVersion = 17`）。
+- Depends on `libs/touhou_little_maid-1.5.3.jar` (referenced through `flatDir` and deobfuscated to official mappings at compile time).
+- Requires JDK 17 (`build.gradle` uses `java.toolchain.languageVersion = 17`).
 
-### 本机构建说明（目录权限特例）
+### Local build notes (directory-permission workaround)
 
-当前这台机器上 `D:\MCDev\MaidSurvivalAI` 及其子目录的 ACL 只给当前用户「写入」权限，
-没有「删除」权限。Gradle 清理默认 `build/` 目录时会失败，报错类似：
+On this particular machine the ACL of `D:\MCDev\MaidSurvivalAI` and its subdirectories only grants the current user "write" permission, not "delete". Gradle therefore fails when cleaning the default `build/` directory with an error like:
 
 ```
 java.io.IOException: Unable to delete directory '...\build\tmp\compileJava\compileTransaction\stash-dir'
 ```
 
-为此项目根目录提供了 `build-local.init.gradle`，把构建输出重定向到当前用户可完全控制的
-`gradle-build/` 与 `gradle-cache/`：
+The project root therefore ships `build-local.init.gradle`, which redirects build output to `gradle-build/` and `gradle-cache/`, both fully controlled by the current user:
 
 ```bat
 gradlew.bat build -I build-local.init.gradle --project-cache-dir gradle-cache
 ```
 
-构建完成后把 `gradle-build/libs/maidsurvivalai-1.0.0.jar` 复制到 `build/libs/` 即可。
-在权限正常的机器上（或以管理员身份运行命令行）直接执行 `gradlew.bat build` 即可，
-产物仍在 `build/libs/`，不需要 init 脚本。
+After the build, copy `gradle-build/libs/maidsurvivalai-1.0.0.jar` to `build/libs/`.
+On a machine with normal permissions (or in an administrator shell) plain `gradlew.bat build` is enough; the artifact still lands in `build/libs/` and the init script is not needed.
 
-## 目录结构
+## Project layout
 
 ```
 src/main/java/com/maidsurvivalai/
-├── MaidSurvivalAI.java              模组入口，注册配置
-├── MaidSurvivalAIExtension.java     @LittleMaidExtension：任务、数据、AI 工具与上下文注册
-├── SurvivalConfig.java              配置项
+├── MaidSurvivalAI.java              Mod entry point, registers the configuration
+├── MaidSurvivalAIExtension.java     @LittleMaidExtension: task, data, AI tools and context registration
+├── SurvivalConfig.java              Configuration entries
 ├── survival/
-│   ├── SurvivalGoal.java            生存目标枚举
-│   ├── SurvivalState.java           目标状态（Codec 序列化）
-│   ├── SurvivalData.java            TaskDataKey 持久化封装
-│   ├── SurvivalLogic.java           无状态决策辅助（工具、威胁、撤退判断）
-│   ├── SurvivalTool.java            工具族（斧/镐/锄/锹/剑）与配方形状
-│   ├── ToolCrafting.java            自制工具：材料清点、配方模拟、工作台放置
-│   ├── InventoryCleanup.java        背包整理：杂物交给主人 / 掉落兜底、登记掉落物防捡回
+│   ├── SurvivalGoal.java            Survival goal enum
+│   ├── SurvivalState.java           Goal state (Codec serialization)
+│   ├── SurvivalData.java            TaskDataKey persistence wrapper
+│   ├── SurvivalLogic.java           Stateless decision helpers (tools, threats, retreat checks)
+│   ├── SurvivalTool.java            Tool families (axe/pickaxe/hoe/shovel/sword) and recipe shapes
+│   ├── ToolCrafting.java            Self-crafted tools: material counting, recipe simulation, crafting table placement
+│   ├── InventoryCleanup.java        Inventory cleanup: hand junk to the owner / drop as fallback, mark drops so they are not picked back up
 │   └── task/
-│       ├── MaidSurvivalStrategyTask.java   目标轮换与自动换工具
-│       ├── MaidSurvivalCraftTask.java      缺工具时规划补给并恢复原目标
-│       ├── MaidSurvivalRetreatTask.java    低血量撤退
-│       ├── MaidSurvivalExploreTask.java    范围内探索
-│       ├── MaidSurvivalArriveTask.java     统一到达分发（砍/挖/采/种）
-│       ├── MaidSurvivalDigShaftTask.java   被指挥挖矿时开挖阶梯井
-│       └── MaidSurvivalHarvest.java        砍树 / 挖矿 / 采石 / 收获与补种的落地动作
-├── event/MaidInteractHandler.java    潜行右键恢复自动模式
-├── event/PickupGuard.java            阻止女仆把自己丢掉的杂物又捡回来
-├── command/MaidSurvivalCommand.java  /msai 命令：复位 / 状态 / 目标 / 锁定
-├── task/MaidSurvivalTask.java       自主生存任务：组装全部 Brain 行为
+│       ├── MaidSurvivalStrategyTask.java   Goal rotation and automatic tool switching
+│       ├── MaidSurvivalCraftTask.java      Plans resupply when a tool is missing and restores the previous goal
+│       ├── MaidSurvivalRetreatTask.java    Low-health retreat
+│       ├── MaidSurvivalExploreTask.java    Exploration inside the range
+│       ├── MaidSurvivalArriveTask.java     Unified arrive dispatch (chop/mine/gather/plant)
+│       ├── MaidSurvivalDigShaftTask.java   Digs the stairwell shaft when ordered to mine
+│       └── MaidSurvivalHarvest.java        Concrete chop / mine / quarry / harvest-and-replant actions
+├── event/MaidInteractHandler.java   Sneak + right-click to restore automatic mode
+├── event/PickupGuard.java           Stops the maid from picking her own dropped junk back up
+├── command/MaidSurvivalCommand.java  /msai command: reset / status / goal / lock
+├── task/MaidSurvivalTask.java       The Self-Survival task: assembles all Brain behaviors
 └── ai/
-    ├── SurvivalStatusTool.java      AI 工具：查询状态
-    ├── SurvivalGoalTool.java        AI 工具：设置目标
-    ├── LockedWorkTaskTool.java      覆盖 switch_work_task：锁定后拒绝把女仆切走
-    └── SurvivalContexts.java        AI 上下文分类与条目
+    ├── SurvivalStatusTool.java      AI tool: query status
+    ├── SurvivalGoalTool.java        AI tool: set goal
+    ├── LockedWorkTaskTool.java      Overrides switch_work_task: refuses to move the maid away when locked
+    └── SurvivalContexts.java        AI context categories and entries
 ```
 
-设计说明与《车万女仆》1.5.3 接口调研见 `docs/AI-API-分析.md`。
+The design notes and the survey of the Touhou Little Maid 1.5.3 API are in `MaidSurvivalAI/docs/AI-API-分析.md`.
 
-## 已知限制
+## Known limitations
 
-- 建造只有一种蓝图（5×5、三格高、平顶、单门洞），不会开窗、不会搭斜屋顶、不会做内饰；材料按 木板 → 圆石系 → 原木 的顺序取用，可以混搭；
-- 建房期间如果她自己站进了下一格要放方块的位置，会先走到门外再继续，不会把自己砌进墙里；
-- 不修改女仆的 YSM 模型、皮肤与外观，相关设置完全由 YSM 决定。
-- 战斗只使用近战武器与盾牌；不会主动使用弓、弩、三叉戟。
-- 不会自动喂食（进食由车万女仆的原版工作餐行为处理）。
-- 打草得到的种子是概率掉落，可能要在草地来回割一阵才能集齐；没有草也没有种子时她会等目标轮换。
-- 「把杂物交给主人」只在同一维度、24 格内、且你的背包有空位时生效；否则退回掉在地上。
-- 自制工具覆盖原版木/石/铁/钻石四个等级的工具配方（斧、镐、锄、锹、剑），不会合成模组新增工具，也不会使用熔炉、铁砧等需要界面的配方。
-- 自动放置的工作台不会被回收，属于消耗性投入。
-- 只会挖「当前镐能够掉落物品」的矿石：手持木镐时跳过铁、金、红石、钻石、绿宝石矿，避免挖掉却不掉落物。
-- 木镐升级石镐只在「背包里已有 3 个圆石类材料」或「周围 8 格内能看到石头/深板岩」时才启动，避免在纯草原上无限找石头。
-- 铁锭/钻石不会自己生产：升级到铁镐要求背包里**已有 3 个铁锭**（她没有熔炉冶炼逻辑），升钻石同理；把铁锭或钻石放进她背包后她会自己换。
-- 只会自动升级镐子；斧、锄、铲、剑做出一把后不再换档，但你给她的更好工具她会优先拿在手上。
-- 阶梯井只挖台阶式下降，不挖垂直井；每步都会检查岩浆/水/基岩与落脚面，宁可换向也不冒险。
-- 阶梯井期间会临时关闭女仆的「家模式」限制，命令结束后恢复；如果她在挖掘途中被切到其它任务，兜底守卫会在约 5 秒内把限制装回去。
-- 阶梯井挖出的空间不会再回填；挖到深处后，掉落物直接进背包，背包满则掉在地上。
-- 任务锁定只覆盖 AI 的 `switch_work_task` 调用，不阻止玩家手动切换任务，也不阻止其它模组直接调用 `EntityMaid#setTask`。
-- 若另一个模组也以 `switch_work_task` 为 id 注册工具，注册顺序靠后者会覆盖本模组的包装实现。
-- 挖阶梯井时一旦开始下挖就会暂停「找远处矿石」，只挖挖开处新露出的矿；换目标或命令结束后恢复。
-- `[tuning] workRange` 会覆盖车万女仆自己的 `MaidWorkRange`（写进 TLM 的配置文件），设成 0 才会完全保持原值。
-- 探索是「范围内随机可达点」，不是长距离地图探索。
-- 未实现自动躲避岩浆/悬崖等危险地形的专门逻辑（依赖原版寻路）。
+- Building has a single blueprint (5×5, three blocks high, flat roof, one doorway): no windows, no sloped roof, no interior; materials are taken planks → cobblestone family → logs and may be mixed;
+- If she stands exactly where the next block goes, she walks out through the doorway first and never walls herself in;
+- The maid's YSM model, skin and appearance are not touched — those settings belong entirely to YSM.
+- Combat only uses melee weapons and shields; she does not actively use bows, crossbows or tridents.
+- She does not feed herself (eating is handled by Touhou Little Maid's vanilla work-meal behavior).
+- Seeds from cutting grass are random drops, so she may need to sweep the grass for a while; with no grass and no seeds she waits for the goal to rotate.
+- "Hand junk to the owner" only works in the same dimension, within 24 blocks and with free slots in your inventory; otherwise the junk is dropped on the ground.
+- Self-crafted tools cover the vanilla wood/stone/iron/diamond recipes (axe, pickaxe, hoe, shovel, sword) only; she does not craft modded tools and does not use recipes that need a GUI, such as the furnace or anvil.
+- A crafting table placed automatically is not picked up again — it is a consumable investment.
+- She only mines ores that the **current pickaxe can drop**: with a wooden pickaxe she skips iron, gold, redstone, diamond and emerald ore, so nothing is mined without a drop.
+- The wooden → stone pickaxe upgrade only starts when "3 cobblestone-family materials are already in the inventory" or "stone/deepslate is visible within 8 blocks", which avoids an endless stone hunt on a pure plains.
+- Iron ingots and diamonds are not produced: upgrading to an iron pickaxe requires **3 iron ingots already in the inventory** (she has no furnace smelting logic), and the same applies to diamond; put iron or diamonds in her inventory and she switches by herself.
+- Only the pickaxe is upgraded automatically; axe, hoe, shovel and sword stay at the tier they were made at, but better tools you give her are always held first.
+- The stairwell only descends in steps, never as a vertical shaft; every step checks lava/water/bedrock and the foothold, and she prefers turning to risking a fall.
+- Touhou Little Maid's "home mode" restriction is lifted temporarily while the stairwell is being dug and restored when the order ends; if she is switched to another task mid-dig, a fallback guard restores the restriction within about 5 seconds.
+- Space dug out by the stairwell is never backfilled; deep down, drops go straight into her inventory and fall on the ground when it is full.
+- The task lock only covers the AI's `switch_work_task` calls; it does not stop the player from switching tasks manually, nor other mods calling `EntityMaid#setTask` directly.
+- If another mod also registers a tool with the id `switch_work_task`, the registration that comes later overrides this mod's wrapper.
+- Once a stairwell starts descending the "search distant ores" behavior is paused and only newly exposed ores are mined; it resumes when the goal changes or the order ends.
+- `[tuning] workRange` overrides Touhou Little Maid's own `MaidWorkRange` (writing it into TLM's config file); only 0 keeps the original value completely.
+- Exploration is "random reachable points inside the range", not long-distance map exploration.
+- There is no dedicated logic for avoiding lava, cliffs and other dangerous terrain (vanilla pathfinding is relied upon).
