@@ -1,0 +1,27 @@
+# Compiled classes and IDE atomic-save leftovers
+*.class
+*.tmpdir/
+
+# Scratch files
+__probe.txt
+__p.txt
+
+# Build output
+.gradle/
+build/
+gradle-build/
+gradle-cache/
+out/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+run/
+
+# OS
+Thumbs.db
+.DS_Store
