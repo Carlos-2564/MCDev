@@ -42,5 +42,6 @@
   "maidsurvivalai.configuration.buildHouses": "下令建造时只用背包里的木板/圆石/原木盖一间 5×5 小屋",
   "maidsurvivalai.configuration.tillWithoutSeeds": "明确下令种田时，没有种子也会先开垦一小片地，再去打草找种子播种",
   "maidsurvivalai.configuration.buildGathersMaterials": "建造时材料用完了会自己去砍树（有镐子时也会挖石头）继续盖",
-  "maidsurvivalai.configuration.workRange": "覆盖车万女仆的工作范围（默认 32，0 = 保持原版）"
+  "maidsurvivalai.configuration.workRange": "覆盖车万女仆的工作范围（默认 32，0 = 保持原版）",
+  "command.maidsurvivalai.goal": "%s 现在把重点放在 %s 上了。"
 }

@@ -277,6 +277,32 @@
 
 修改后需要重启游戏（或重新加载世界）生效。
 
+## 语言 / 本地化
+
+模组已经内置英文，不需要再补文件：
+
+- `assets/maidsurvivalai/lang/zh_cn.json`（简体中文，45 个键）
+- `assets/maidsurvivalai/lang/en_us.json`（英文，45 个键，与中文逐键对齐）
+
+`en_us` 是 Minecraft 的默认回退语言：玩家使用任何没有对应语言文件的语言（日语、德语、俄语……）时都会显示这套英文。
+
+覆盖的内容：
+
+- 任务名与描述（车万女仆任务 GUI 里显示的「自主生存 / Autonomous Survival」）
+- `/msai` 所有子命令的反馈（`auto` / `status` / `task` / `goal` / `lock` / `unlock` / 找不到女仆 / 非法目标）
+- 潜行右键恢复自动模式的提示
+- 33 个配置项的名称（`maidsurvivalai.configuration.*`，显示在 Forge 配置界面里）
+
+故意不翻译的部分：
+
+- AI 工具的描述与参数说明（`summary()`、`ObjectParameter` 的 description）是英文——这些是喂给语言模型的提示词，不是玩家界面；
+- 配置项下面的注释来自代码里的 `builder.comment(...)`，写进 `config/maidsurvivalai-common.toml`，Forge 不支持本地化注释，所以一直是英文；
+- 日志（`debugLog = true` 时输出的英文行）保持英文，方便对照源码与 issue。
+
+想加第三种语言：把 `en_us.json` 复制成目标语言代码（如 `ja_jp.json`、`de_de.json`），只翻译右侧的值、键名不要改，放回 `src/main/resources/assets/maidsurvivalai/lang/` 后重新构建即可；不改代码也不会影响现有语言。
+
+注意 `/msai goal <目标>` 的目标单词（`wood` / `ore` / `farm` / `sow` / `harvest` / `build` / `explore` / `idle` / `auto`）是命令参数，属于标识符，不随语言变化。
+
 ## 故障排查
 
 | 现象 | 排查方向 |

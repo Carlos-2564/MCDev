@@ -42,5 +42,6 @@
   "maidsurvivalai.configuration.buildHouses": "Raise a 5x5 hut from the planks, cobblestone or logs she carries when ordered to build",
   "maidsurvivalai.configuration.tillWithoutSeeds": "On an explicit farm order she hoes one patch even without seeds, then cuts grass for seeds and sows",
   "maidsurvivalai.configuration.buildGathersMaterials": "When a build order runs out of blocks she chops trees or mines stone to keep building",
-  "maidsurvivalai.configuration.workRange": "Override the Touhou Little Maid work range (0 keeps the TLM value)"
+  "maidsurvivalai.configuration.workRange": "Override the Touhou Little Maid work range (0 keeps the TLM value)",
+  "command.maidsurvivalai.goal": "%s is now focusing on %s."
 }
